@@ -6,16 +6,38 @@ import {
 import type { BuildingId, GameState, LogEntry, MonthReport, Task } from '../core';
 import { writeSave } from './storage';
 
-/** 快进时遇到这些事就停下来 */
-const STOP_KINDS: LogEntry['kind'][] = [
-  'breakthrough', 'fail', 'death', 'leader', 'gameover', 'shortage', 'marriage', 'birth', 'feud', 'divorce', 'succession',
-  'calamity',
+/** 可选速度；0 是暂停。1 倍速每 2 秒过一个月，一代人约 20 分钟 */
+export const SPEEDS = [0, 0.5, 1, 2, 3] as const;
+export type Speed = (typeof SPEEDS)[number];
+export const MS_PER_MONTH_AT_1X = 2000;
+const SPEED_KEY = 'xiuxian-sim/speed';
+
+/** 这些事发生时弹出提示 */
+const TOAST_KINDS: LogEntry['kind'][] = [
+  'breakthrough', 'death', 'leader', 'marriage', 'birth', 'feud', 'divorce', 'calamity', 'shortage', 'gameover', 'luck',
 ];
-const FAST_FORWARD_LIMIT = 120;
+/** 这些事发生时自动暂停，免得玩家错过 */
+const PAUSE_KINDS: LogEntry['kind'][] = ['calamity', 'gameover'];
+
+export interface Toast {
+  id: number;
+  entry: LogEntry;
+}
+
+function loadSpeed(): Speed {
+  try {
+    const raw = localStorage.getItem(SPEED_KEY);
+    if (raw === null) return 1;
+    const v = Number(raw);
+    return (SPEEDS as readonly number[]).includes(v) ? (v as Speed) : 1;
+  } catch {
+    return 1;
+  }
+}
 
 export interface Game {
   state: GameState;
-  /** 最近一次推进的月报（快进时合并多个月） */
+  /** 最近一个月的月报 */
   lastReport: MonthReport | null;
   /** 刚处理完的事件结果，界面弹一下 */
   eventResult: { title: string; text: string } | null;
@@ -24,11 +46,20 @@ export interface Game {
   buy(itemId: string, target?: number): void;
   auto: boolean;
   error: string | null;
+  /** 当前速度；0 为暂停 */
+  speed: Speed;
+  setSpeed(v: Speed): void;
+  /** 时间此刻是否在走（速度 > 0 且没有被事件、弹窗、后台挂起） */
+  running: boolean;
+  /** 界面上有弹窗（如人物详情）时设为 true，时间暂停 */
+  setHold(v: boolean): void;
+  /** 最近 12 个月的资源变化 */
+  yearDelta: { spiritStones: number; herbs: number; reputation: number };
+  toasts: Toast[];
+  dismissToast(id: number): void;
   /** 读档失败的原因；此时不自动存档，免得覆盖旧存档 */
   loadError: string | null;
   setAuto(v: boolean): void;
-  advance(months: number): void;
-  fastForward(): void;
   assign(id: number, task: Task): void;
   technique(id: number, techId: string): void;
   upgrade(id: BuildingId): void;
@@ -48,6 +79,12 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
   const [eventResult, setEventResult] = useState<{ title: string; text: string } | null>(null);
   const autoRef = useRef(auto);
   autoRef.current = auto;
+  const [speed, setSpeedState] = useState<Speed>(loadSpeed);
+  const [hold, setHold] = useState(false);
+  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const recentDeltas = useRef<MonthReport['delta'][]>([]);
+  const toastId = useRef(0);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -85,25 +122,62 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
     setState(s);
   };
 
-  const run = (months: number, stopOnEvent: boolean) => {
+  // 推进一个月
+  const tick = () => {
     let s = stateRef.current;
-    const merged: MonthReport = { month: s.month, entries: [], delta: { spiritStones: 0, herbs: 0, reputation: 0 } };
-    for (let i = 0; i < months && !s.gameOver; i++) {
-      if (autoRef.current) s = autoManage(s);
-      if (s.pendingSuccession || s.pendingEvent) break; // 等玩家选掌门或处理事件
-      const { state: next, report } = advanceMonth(s);
-      s = next;
-      merged.month = report.month;
-      merged.entries.push(...report.entries);
-      merged.delta.spiritStones += report.delta.spiritStones;
-      merged.delta.herbs += report.delta.herbs;
-      merged.delta.reputation += report.delta.reputation;
-      if (stopOnEvent && report.entries.some((e) => STOP_KINDS.includes(e.kind))) break;
+    if (autoRef.current) s = autoManage(s);
+    if (s.gameOver || s.pendingSuccession || s.pendingEvent) {
+      commit(s);
+      return;
     }
-    commit(s);
-    setLastReport(merged);
-    setError(null);
+    const { state: adv, report } = advanceMonth(s);
+    // 托管时，这个月冒出的事件 / 继任当场替你处理，时间不停
+    const next = autoRef.current ? autoManage(adv) : adv;
+    commit(next);
+    setLastReport(report);
+    recentDeltas.current = [...recentDeltas.current.slice(-11), report.delta];
+    const notable = report.entries.filter((e) => TOAST_KINDS.includes(e.kind));
+    // 继任掌门的日志在选完掌门时写入 state.log，不在月报里
+    if (notable.length) {
+      setToasts((t) => [...t, ...notable.map((entry) => ({ id: ++toastId.current, entry }))].slice(-4));
+    }
+    if (report.entries.some((e) => PAUSE_KINDS.includes(e.kind))) setSpeedState(0);
   };
+  // 中途打开托管时，把眼下待处理的事件 / 继任也交给托管
+  useEffect(() => {
+    const s = stateRef.current;
+    if (auto && (s.pendingEvent || s.pendingSuccession) && !s.gameOver) commit(autoManage(s));
+  }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tickRef = useRef(tick);
+  tickRef.current = tick;
+
+  // 时钟：速度 > 0、页面在前台、没有弹窗、没有待处理的事时才走
+  const blocked = state.gameOver || state.pendingSuccession || !!state.pendingEvent || !!eventResult || hold;
+  const running = speed > 0 && visible && !blocked;
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => tickRef.current(), MS_PER_MONTH_AT_1X / speed);
+    return () => clearInterval(id);
+  }, [running, speed]);
+  useEffect(() => {
+    const onVis = () => setVisible(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const setSpeed = (v: Speed) => {
+    setSpeedState(v);
+    try {
+      localStorage.setItem(SPEED_KEY, String(v));
+    } catch {
+      // ignore
+    }
+  };
+
+  const yearDelta = recentDeltas.current.reduce(
+    (a, d) => ({ spiritStones: a.spiritStones + d.spiritStones, herbs: a.herbs + d.herbs, reputation: a.reputation + d.reputation }),
+    { spiritStones: 0, herbs: 0, reputation: 0 },
+  );
 
   const act = (fn: (s: GameState) => GameState) => {
     try {
@@ -115,6 +189,8 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
   };
 
   const reset = () => {
+    recentDeltas.current = [];
+    setToasts([]);
     setEventResult(null);
     setLastReport(null);
     setError(null);
@@ -144,8 +220,13 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
     auto,
     error,
     setAuto,
-    advance: (n) => run(n, false),
-    fastForward: () => run(FAST_FORWARD_LIMIT, true),
+    speed,
+    setSpeed,
+    running,
+    setHold,
+    yearDelta,
+    toasts,
+    dismissToast: (id) => setToasts((t) => t.filter((x) => x.id !== id)),
     assign: (id, task) => act((s) => assignTask(s, id, task)),
     technique: (id, techId) => act((s) => setTechnique(s, id, techId)),
     upgrade: (id) => act((s) => upgradeBuilding(s, id)),
