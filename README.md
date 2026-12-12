@@ -4,10 +4,11 @@
 
 ## 在线玩
 
-推到 `main` 后，GitHub Actions 会跑类型检查和测试、打包，然后发布到 GitHub Pages：
 https://yygg3737.github.io/xiuxian-sim/
 
-第一次需要在仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**。
+推到 `main` 后，GitHub Actions 会跑类型检查和测试、打包，再把 `dist/` 推到 `gh-pages` 分支，GitHub Pages 从这个分支发布。
+
+iPhone：用 Safari 打开网址 → 分享按钮 → 「添加到主屏幕」。
 
 手机浏览器打开后可以「添加到主屏幕」，之后离线也能玩。存档在本机浏览器（IndexedDB），换设备用「宗门 → 存档」里的存档码。
 
