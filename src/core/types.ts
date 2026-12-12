@@ -44,6 +44,12 @@ export interface Person {
   masterId?: number;
   /** 出生在宗门内的月份 */
   bornMonth?: number;
+  /** injury>0 时的原因：闭关不是受伤 */
+  busyKind?: 'seclusion';
+  /** 突破保底符：下次大境界突破必成 */
+  guaranteed?: boolean;
+  /** 续命丹加的寿元（年） */
+  bonusLifespanYears?: number;
 }
 
 export interface Resources {
@@ -56,7 +62,7 @@ export interface LogEntry {
   month: number;
   kind:
     | 'breakthrough' | 'stage' | 'fail' | 'death' | 'recruit' | 'leader' | 'build' | 'travel' | 'shortage' | 'gameover'
-    | 'marriage' | 'birth' | 'feud' | 'divorce' | 'succession';
+    | 'marriage' | 'birth' | 'feud' | 'divorce' | 'succession' | 'event' | 'calamity' | 'luck' | 'shop';
   text: string;
   personId?: number;
 }
@@ -68,8 +74,23 @@ export interface LeaderTerm {
   toMonth?: number;
 }
 
+export interface PendingEvent {
+  id: string;
+  /** 角色名 → 人物 id */
+  roles: Record<string, number>;
+  month: number;
+}
+
+export interface Calamity {
+  kind: 'beastTide';
+  /** 来袭的月份 */
+  dueMonth: number;
+  /** 威胁值，与宗门战力比较 */
+  threat: number;
+}
+
 export interface GameState {
-  version: 2;
+  version: 3;
   seed: number;
   rngState: number;
   /** 从开局起经过的月数 */
@@ -90,7 +111,30 @@ export interface GameState {
   relations: Record<string, number>;
   /** 已经结下仇怨的两人（同样的键），避免重复记日志 */
   feuds: string[];
-  stats: { breakthroughs: number; deaths: number; recruits: number; births: number; marriages: number };
+  stats: {
+    breakthroughs: number; deaths: number; recruits: number; births: number; marriages: number;
+    events: number; calamitiesWon: number; calamitiesLost: number;
+  };
+  /** 等玩家选择的事件；此时时间不推进 */
+  pendingEvent: PendingEvent | null;
+  /** 事件 id → 冷却到哪个月 */
+  eventCooldowns: Record<string, number>;
+  /** 已预警、尚未来袭的灾劫 */
+  calamity: Calamity | null;
+  /** 下一次灾劫预警的月份 */
+  nextCalamityMonth: number;
+  /** 气运点：家族商城的货币 */
+  luck: number;
+  /** 道具 id → 已买次数（越买越贵） */
+  shopBought: Record<string, number>;
+  /** 上一次复活老祖时是第几代掌门（每代限一次） */
+  reviveGen: number;
+  /** 灵根祝福：下一个出生的孩子必定上等灵根 */
+  blessNextBirth: boolean;
+  /** 天劫替身：灾劫中可抵挡的死亡次数 */
+  wards: number;
+  /** 已领取过气运的声望里程碑 */
+  repMilestones: number[];
 }
 
 export interface MonthReport {

@@ -1,5 +1,7 @@
 import { assignTask, chooseSuccessor, setTechnique, unlockedTechniques, upgradeBuilding, upgradeCost } from './actions';
-import { living } from './person';
+import { combatPower, living } from './person';
+import { canAfford, eventDef, resolveEvent } from './events';
+import { buyItem, cannotBuy } from './shop';
 import { isChild } from './relations';
 import { defaultSuccessor } from './sim';
 import type { BuildingId, GameState, Task } from './types';
@@ -13,6 +15,12 @@ export function autoManage(prev: GameState): GameState {
   if (s.pendingSuccession) {
     const next = defaultSuccessor(s);
     if (next) s = chooseSuccessor(s, next.id);
+  }
+  // 事件：选第一个付得起的选项
+  if (s.pendingEvent) {
+    const def = eventDef(s.pendingEvent.id);
+    const idx = def.options.findIndex((o) => canAfford(s, o));
+    s = resolveEvent(s, Math.max(0, idx)).state;
   }
   const alive = living(s).filter((p) => p.injury === 0 && !isChild(p));
   const r = s.resources;
@@ -33,6 +41,21 @@ export function autoManage(prev: GameState): GameState {
     const task = plan[i] ?? 'cultivate';
     if (p.task !== task) s = assignTask(s, p.id, task);
   });
+
+  // 兽潮将至：战力最高的三成去守山
+  if (s.calamity && s.calamity.dueMonth - s.month <= 12) {
+    const strong = [...living(s)].filter((p) => p.injury === 0 && !isChild(p)).sort((a, b) => combatPower(b) - combatPower(a));
+    for (const p of strong.slice(0, Math.ceil(strong.length * 0.35))) {
+      if (p.task !== 'guard') s = assignTask(s, p.id, 'guard');
+    }
+  }
+
+  // 商城：兽潮将至先备替身，平时给卡瓶颈的掌门买保底符
+  if (s.calamity && s.wards === 0 && !cannotBuy(s, 'ward')) s = buyItem(s, 'ward');
+  const leader = living(s).find((p) => p.id === s.leaderId);
+  if (leader && leader.stage === 2 && !leader.guaranteed && s.luck >= 20 && !cannotBuy(s, 'guarantee')) {
+    s = buyItem(s, 'guarantee', leader.id);
+  }
 
   // 功法：快要冲击大境界的人换稳的，其余用最快的
   const techs = unlockedTechniques(s);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  affinity, apprenticesOf, canMarry, childrenOf, isChild, living, realm, realmLabel, technique, TASK_NAMES,
+  lifespanYears, affinity, apprenticesOf, canMarry, childrenOf, isChild, living, realm, realmLabel, technique, TASK_NAMES,
 } from '../core';
 import type { Person } from '../core';
 import type { Game } from './useGame';
@@ -45,7 +45,7 @@ export function PersonDetail({ game, id, onClose, onSelect }: {
         </div>
         <div className="card-meta">
           <span>{p.gender === 'M' ? '男' : '女'}</span>
-          <span>{ageLabel(p)} / 寿元 {realm(p.realm).lifespanYears}</span>
+          <span>{ageLabel(p)} / 寿元 {lifespanYears(p)}</span>
           <span>资质 {p.aptitude}</span>
           <span>悟性 {p.comprehension}</span>
           <span>第 {p.generation} 代</span>

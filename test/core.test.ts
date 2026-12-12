@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ActionError, advanceMonth, advanceMonths, affinity, arrangeMarriage, assignTask, autoManage, canMarry, checkInvariants,
-  chooseSuccessor, deserialize, findPerson, living, newGame, serialize, setTechnique, successorCandidates, upgradeBuilding,
+  chooseSuccessor, resolveEvent, deserialize, findPerson, living, newGame, serialize, setTechnique, successorCandidates, upgradeBuilding,
 } from '../src/core';
 import type { GameState } from '../src/core';
 
@@ -79,9 +79,10 @@ describe('推进', () => {
     const v1: Record<string, unknown> = { ...s, version: 1 };
     delete v1.relations; delete v1.feuds; delete v1.pendingSuccession;
     const loaded = deserialize(JSON.stringify(v1));
-    expect(loaded.version).toBe(2);
+    expect(loaded.version).toBe(3);
+    expect(loaded.pendingEvent).toBeNull();
     expect(loaded.relations).toEqual({});
-    expect(advanceMonths(loaded, 12).state.month).toBe(12);
+    expect(advanceMonths(loaded, 5).state.month).toBe(5); // 前 6 个月不出事件
   });
 });
 
@@ -113,6 +114,7 @@ describe('关系与传代', () => {
     for (let i = 0; i < 600 && !child; i++) {
       cur = advanceMonth(cur).state;
       if (cur.pendingSuccession) cur = chooseSuccessor(cur, successorCandidates(cur)[0]!.id);
+      if (cur.pendingEvent) cur = resolveEvent(cur, cur.pendingEvent.id === 'pill_merchant' ? 1 : 0).state;
       child = cur.people.find((p) => p.parentIds?.[0] === m.id);
     }
     expect(child).toBeDefined();

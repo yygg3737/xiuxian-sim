@@ -13,7 +13,7 @@ export function newGame(opts: NewGameOptions = {}): GameState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
   const rng = new Rng(seed);
   const s: GameState = {
-    version: 2,
+    version: 3,
     seed,
     rngState: 0,
     month: 0,
@@ -29,7 +29,17 @@ export function newGame(opts: NewGameOptions = {}): GameState {
     pendingSuccession: false,
     relations: {},
     feuds: [],
-    stats: { breakthroughs: 0, deaths: 0, recruits: 0, births: 0, marriages: 0 },
+    stats: { breakthroughs: 0, deaths: 0, recruits: 0, births: 0, marriages: 0, events: 0, calamitiesWon: 0, calamitiesLost: 0 },
+    pendingEvent: null,
+    eventCooldowns: {},
+    calamity: null,
+    nextCalamityMonth: 0,
+    luck: 0,
+    shopBought: {},
+    reviveGen: 0,
+    blessNextBirth: false,
+    wards: 0,
+    repMilestones: [],
   };
 
   // 开山掌门：已经是筑基，年纪偏大，制造第一次传代压力
@@ -62,6 +72,8 @@ export function newGame(opts: NewGameOptions = {}): GameState {
   }
   s.people.push(...disciples);
 
+  // 第一次兽潮预警在第 15–25 年之间
+  s.nextCalamityMonth = rng.int(15, 25) * 12;
   s.rngState = rng.state;
   return s;
 }
@@ -86,6 +98,15 @@ export function deserialize(json: string): GameState {
     st.births = 0;
     st.marriages = 0;
   }
-  if (raw.version !== 2) throw new Error(`unsupported save version ${String(raw.version)}`);
+  // v2 → v3：补上事件、灾劫、商城字段
+  if (raw.version === 2) {
+    raw.version = 3;
+    Object.assign(raw, {
+      pendingEvent: null, eventCooldowns: {}, calamity: null, nextCalamityMonth: (raw.month as number) + 15 * 12,
+      luck: 0, shopBought: {}, reviveGen: 0, blessNextBirth: false, wards: 0, repMilestones: [],
+    });
+    Object.assign(raw.stats as object, { events: 0, calamitiesWon: 0, calamitiesLost: 0 });
+  }
+  if (raw.version !== 3) throw new Error(`unsupported save version ${String(raw.version)}`);
   return raw as unknown as GameState;
 }

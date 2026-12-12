@@ -185,7 +185,12 @@ export function monthlyBirths(s: GameState, rng: Rng, log: Log): void {
 
     const gender: 'M' | 'F' = rng.chance(0.5) ? 'M' : 'F';
     const surname = [...NAMES.surnames].sort((a, b) => b.length - a.length).find((x) => father.name.startsWith(x)) ?? father.name[0]!;
-    const { aptitude, note } = inheritAptitude(rng, father, mother);
+    let { aptitude, note } = inheritAptitude(rng, father, mother);
+    if (s.blessNextBirth) {
+      aptitude = Math.max(aptitude, rng.int(85, 98));
+      note = '得灵根祝福，天生上等灵根';
+      s.blessNextBirth = false;
+    }
     const child = createPerson(rng, s.nextId++, s.month, {
       gender,
       ageMonths: 0,
@@ -198,11 +203,14 @@ export function monthlyBirths(s: GameState, rng: Rng, log: Log): void {
     child.name = uniqueName(s, rng, gender, surname);
     s.people.push(child);
     s.stats.births += 1;
+    // 新一代出生（第一次出现这一代的人）给气运
+    const newGen = !s.people.some((q) => q.id !== child.id && q.generation >= child.generation);
     addAffinity(s, child.id, father.id, 50);
     addAffinity(s, child.id, mother.id, 50);
+    if (newGen) s.luck += 3;
     log({
       kind: 'birth',
-      text: `${father.name}与${mother.name}喜得一${gender === 'M' ? '子' : '女'}，取名${child.name}（资质 ${aptitude}）${note ? '，' + note : ''}。`,
+      text: `${father.name}与${mother.name}喜得一${gender === 'M' ? '子' : '女'}，取名${child.name}（资质 ${aptitude}）${note ? '，' + note : ''}。${newGen ? `宗门第 ${child.generation} 代降生，气运 +3。` : ''}`,
       personId: child.id,
     });
   }

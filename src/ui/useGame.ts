@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  advanceMonth, arrangeMarriage, assignTask, autoManage, chooseSuccessor, deserialize, newGame, serialize, setTechnique, upgradeBuilding,
+  advanceMonth, arrangeMarriage, assignTask, autoManage, buyItem, chooseSuccessor, eventDef, resolveEvent, deserialize, newGame, serialize, setTechnique, upgradeBuilding,
 } from '../core';
 import type { BuildingId, GameState, LogEntry, MonthReport, Task } from '../core';
 
@@ -8,6 +8,7 @@ const SAVE_KEY = 'xiuxian-sim/save';
 /** 快进时遇到这些事就停下来 */
 const STOP_KINDS: LogEntry['kind'][] = [
   'breakthrough', 'fail', 'death', 'leader', 'gameover', 'shortage', 'marriage', 'birth', 'feud', 'divorce', 'succession',
+  'calamity',
 ];
 const FAST_FORWARD_LIMIT = 120;
 
@@ -25,6 +26,11 @@ export interface Game {
   state: GameState;
   /** 最近一次推进的月报（快进时合并多个月） */
   lastReport: MonthReport | null;
+  /** 刚处理完的事件结果，界面弹一下 */
+  eventResult: { title: string; text: string } | null;
+  dismissResult(): void;
+  resolve(option: number): void;
+  buy(itemId: string, target?: number): void;
   auto: boolean;
   error: string | null;
   setAuto(v: boolean): void;
@@ -43,6 +49,7 @@ export function useGame(): Game {
   const [lastReport, setLastReport] = useState<MonthReport | null>(null);
   const [auto, setAuto] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [eventResult, setEventResult] = useState<{ title: string; text: string } | null>(null);
   const autoRef = useRef(auto);
   autoRef.current = auto;
 
@@ -68,7 +75,7 @@ export function useGame(): Game {
     const merged: MonthReport = { month: s.month, entries: [], delta: { spiritStones: 0, herbs: 0, reputation: 0 } };
     for (let i = 0; i < months && !s.gameOver; i++) {
       if (autoRef.current) s = autoManage(s);
-      if (s.pendingSuccession) break; // 等玩家选掌门
+      if (s.pendingSuccession || s.pendingEvent) break; // 等玩家选掌门或处理事件
       const { state: next, report } = advanceMonth(s);
       s = next;
       merged.month = report.month;
@@ -95,6 +102,22 @@ export function useGame(): Game {
   return {
     state,
     lastReport,
+    eventResult,
+    dismissResult: () => setEventResult(null),
+    resolve: (option) => {
+      const cur = stateRef.current;
+      if (!cur.pendingEvent) return;
+      try {
+        const title = eventDef(cur.pendingEvent.id).title;
+        const { state: next, result } = resolveEvent(cur, option);
+        commit(next);
+        setEventResult({ title, text: result });
+        setError(null);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    buy: (itemId, target) => act((s) => buyItem(s, itemId, target)),
     auto,
     error,
     setAuto,
@@ -107,6 +130,7 @@ export function useGame(): Game {
     marry: (a, b) => act((s) => arrangeMarriage(s, a, b)),
     restart: (seed) => {
       commit(newGame({ seed }));
+      setEventResult(null);
       setLastReport(null);
       setError(null);
     },

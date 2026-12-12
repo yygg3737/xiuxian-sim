@@ -5,8 +5,9 @@ import { LogPanel } from './LogPanel';
 import { FamilyPanel } from './FamilyPanel';
 import { PersonDetail } from './PersonDetail';
 import { SuccessionDialog } from './SuccessionDialog';
+import { EventDialog, ResultDialog } from './EventDialog';
 import { dateLabel, useGame } from './useGame';
-import { living, realmLabel } from '../core';
+import { defensePower, living, realmLabel } from '../core';
 
 type Tab = 'disciples' | 'sect' | 'family' | 'log';
 const TABS: { id: Tab; label: string }[] = [
@@ -24,7 +25,8 @@ export function App() {
   const leader = state.people.find((p) => p.id === state.leaderId);
   const r = state.resources;
   const d = game.lastReport?.delta;
-  const stopped = state.gameOver || state.pendingSuccession;
+  const stopped = state.gameOver || state.pendingSuccession || !!state.pendingEvent;
+  const cal = state.calamity;
 
   return (
     <div className="app">
@@ -43,7 +45,11 @@ export function App() {
           <Res label="灵石" value={r.spiritStones} delta={d?.spiritStones} />
           <Res label="灵药" value={r.herbs} delta={d?.herbs} />
           <Res label="声望" value={r.reputation} delta={d?.reputation} />
+          <Res label="气运" value={state.luck} />
         </div>
+        {cal && (
+          <CalamityBanner months={cal.dueMonth - state.month} power={defensePower(state)} threat={cal.threat} />
+        )}
         <div className="controls">
           <button onClick={() => game.advance(1)} disabled={stopped}>过一个月</button>
           <button onClick={() => game.advance(12)} disabled={stopped}>过一年</button>
@@ -88,6 +94,8 @@ export function App() {
       </main>
 
       <SuccessionDialog game={game} />
+      <EventDialog game={game} onSelect={setDetail} />
+      <ResultDialog game={game} />
       {detail !== null && !state.pendingSuccession && (
         <PersonDetail game={game} id={detail} onClose={() => setDetail(null)} onSelect={setDetail} />
       )}
@@ -107,6 +115,16 @@ function Res({ label, value, delta }: { label: string; value: number; delta?: nu
           {Math.round(dv)}
         </span>
       )}
+    </div>
+  );
+}
+
+function CalamityBanner({ months, power, threat }: { months: number; power: number; threat: number }) {
+  const ok = power >= threat;
+  return (
+    <div className={`calamity ${ok ? 'ok' : 'danger'}`}>
+      <b>兽潮将至</b> 还有 {months} 个月 · 守山战力 {Math.round(power)} / 威胁 {threat}
+      <span>{ok ? '眼下守得住' : '守不住！多派强者守山、换烈阳诀'}</span>
     </div>
   );
 }

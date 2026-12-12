@@ -1,0 +1,270 @@
+[
+  {
+    "id": "insight", "title": "顿悟", "roles": { "A": "stage2" }, "weight": 3,
+    "text": "{A}在后山打坐时心有所感，隐约摸到了瓶颈的边缘。",
+    "options": [
+      { "label": "让{A}闭关参悟三个月", "effects": [{ "type": "busy", "who": "A", "months": 3 }, { "type": "exp", "who": "A", "amount": 0.5 }], "result": "{A}出关时气息绵长，修为大进。" },
+      { "label": "宗门事务繁忙，照常派工", "effects": [{ "type": "affinity", "a": "A", "b": "L", "amount": -5 }], "result": "灵光转瞬即逝，{A}颇为惋惜。" }
+    ]
+  },
+  {
+    "id": "cave", "title": "古修洞府", "roles": { "A": "young" }, "weight": 2,
+    "text": "{A}外出时发现一处古修洞府，洞口禁制残缺，不知是福是祸。",
+    "options": [
+      { "label": "让{A}进去一探", "effects": [{ "type": "chance", "p": 0.5, "stat": "A.comprehension",
+        "then": { "effects": [{ "type": "exp", "who": "A", "amount": 0.6 }, { "type": "res", "stones": 80 }], "result": "{A}在洞中得了一份前人心得和些许灵石。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [6, 12] }], "result": "{A}触动残余禁制，重伤而回。" } }], "result": "" },
+      { "label": "封住洞口，从长计议", "effects": [{ "type": "luck", "amount": 1 }], "result": "{A}在洞口留下标记，宗门气运似乎微微一动。" }
+    ]
+  },
+  {
+    "id": "pill_merchant", "title": "破境丹", "roles": { "A": "stage2" }, "weight": 2,
+    "text": "一位游方丹师路过山门，手中有一枚破境丹，开价 150 灵石。{A}正卡在瓶颈。",
+    "options": [
+      { "label": "买下赐给{A}（150 灵石）", "requires": { "stones": 150 }, "effects": [{ "type": "res", "stones": -150 }, { "type": "exp", "who": "A", "amount": 0.6 }, { "type": "affinity", "a": "A", "b": "L", "amount": 15 }], "result": "{A}服下丹药，修为一涨，对掌门感激不尽。" },
+      { "label": "太贵了，婉拒", "effects": [], "result": "丹师摇摇头走了。" }
+    ]
+  },
+  {
+    "id": "inner_demon", "title": "心魔", "roles": { "A": "stage2" }, "weight": 2,
+    "text": "{A}近来夜不能寐，修炼时时有幻象，似是心魔滋生。",
+    "options": [
+      { "label": "掌门亲自为{A}护法", "effects": [{ "type": "busy", "who": "L", "months": 2 }, { "type": "busy", "who": "A", "months": 2 }, { "type": "affinity", "a": "A", "b": "L", "amount": 15 }], "result": "在掌门护持下，{A}斩断心魔。" },
+      { "label": "让{A}自行化解", "effects": [{ "type": "chance", "p": 0.55, "stat": "A.comprehension",
+        "then": { "effects": [{ "type": "exp", "who": "A", "amount": 0.3 }, { "type": "trait", "who": "A", "add": "沉稳" }], "result": "{A}独自熬过心魔，心性更加沉稳。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [8, 16] }, { "type": "trait", "who": "A", "add": "多疑" }], "result": "{A}被心魔所伤，从此疑神疑鬼。" } }], "result": "" }
+    ]
+  },
+  {
+    "id": "sword_intent", "title": "剑意初成", "roles": { "A": "highApt" }, "weight": 2,
+    "text": "{A}练剑时剑气透体而出，竟在石壁上留下三寸剑痕。",
+    "options": [
+      { "label": "当众嘉奖，以励后进", "effects": [{ "type": "res", "rep": 4 }, { "type": "affinity", "a": "A", "b": "L", "amount": 10 }, { "type": "trait", "who": "A", "add": "狂傲" }], "result": "宗门声望渐起，{A}也有些飘飘然。" },
+      { "label": "私下点拨，戒骄戒躁", "effects": [{ "type": "exp", "who": "A", "amount": 0.3 }], "result": "{A}收敛心神，剑意更加凝练。" }
+    ]
+  },
+  {
+    "id": "old_scroll", "title": "残卷", "roles": { "A": "any" }, "weight": 2,
+    "text": "{A}在藏书角落里翻出一卷残破功法，上面的批注颇有见地。",
+    "options": [
+      { "label": "收归宗门，供众人参详", "effects": [{ "type": "expAll", "amount": 0.08 }, { "type": "res", "rep": 2 }], "result": "众弟子轮流参详，人人有所得。" },
+      { "label": "赐给{A}独自研习", "effects": [{ "type": "exp", "who": "A", "amount": 0.6 }, { "type": "affinity", "a": "A", "b": "L", "amount": 10 }], "result": "{A}如获至宝，日夜研读。" }
+    ]
+  },
+  {
+    "id": "root_change", "title": "灵根异变", "roles": { "A": "lowApt" }, "weight": 2,
+    "text": "资质平平的{A}忽然灵根异动，体内灵气乱窜。",
+    "options": [
+      { "label": "用灵药为{A}洗练灵根（100 灵石）", "requires": { "stones": 100 }, "effects": [{ "type": "res", "stones": -100 }, { "type": "aptitude", "who": "A", "amount": 15 }], "result": "{A}灵根被洗练一新，资质大涨。" },
+      { "label": "顺其自然", "effects": [{ "type": "chance", "p": 0.5,
+        "then": { "effects": [{ "type": "aptitude", "who": "A", "amount": 8 }], "result": "异变平息，{A}的灵根反而通透了几分。" },
+        "else": { "effects": [{ "type": "aptitude", "who": "A", "amount": -5 }, { "type": "injury", "who": "A", "months": [2, 4] }], "result": "{A}灵气反噬，资质受损。" } }], "result": "" }
+    ]
+  },
+  {
+    "id": "lecture", "title": "开坛讲道", "roles": { "A": "leader" }, "weight": 2,
+    "text": "宗门弟子渐多，有人提议请掌门{A}开坛讲道。",
+    "options": [
+      { "label": "开坛讲道一个月", "effects": [{ "type": "busy", "who": "A", "months": 1 }, { "type": "expAll", "amount": 0.1 }, { "type": "res", "rep": 3 }], "result": "{A}讲道月余，满山弟子受益。" },
+      { "label": "掌门自身修炼要紧", "effects": [{ "type": "exp", "who": "A", "amount": 0.2 }], "result": "{A}闭门不出，众弟子有些失望。" }
+    ]
+  },
+  {
+    "id": "confession", "title": "倾慕", "roles": { "A": "pairLove.0", "B": "pairLove.1" }, "weight": 3,
+    "text": "{A}与{B}常在月下论道，门中已有闲话。两人来求掌门成全。",
+    "options": [
+      { "label": "成全二人，结为道侣", "effects": [{ "type": "marry", "a": "A", "b": "B" }, { "type": "affinity", "a": "A", "b": "L", "amount": 10 }, { "type": "affinity", "a": "B", "b": "L", "amount": 10 }], "result": "{A}与{B}结为道侣，满门同贺。" },
+      { "label": "门规为重，劝其专心修炼", "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": -15 }, { "type": "affinity", "a": "A", "b": "L", "amount": -10 }, { "type": "affinity", "a": "B", "b": "L", "amount": -10 }], "result": "两人黯然退下，见面时多了几分疏远。" }
+    ]
+  },
+  {
+    "id": "quarrel", "title": "争执", "roles": { "A": "pairFeud.0", "B": "pairFeud.1" }, "weight": 3,
+    "text": "{A}与{B}在演武场上起了争执，险些动手。",
+    "options": [
+      { "label": "各罚闭门思过三个月", "effects": [{ "type": "busy", "who": "A", "months": 3 }, { "type": "busy", "who": "B", "months": 3 }, { "type": "affinity", "a": "A", "b": "B", "amount": 15 }], "result": "两人闭门思过，出来后客气了不少。" },
+      { "label": "让他们比试一场，点到为止", "effects": [{ "type": "chance", "p": 0.5,
+        "then": { "effects": [{ "type": "injury", "who": "B", "months": [2, 5] }, { "type": "res", "rep": 2 }, { "type": "affinity", "a": "A", "b": "B", "amount": -10 }], "result": "{A}略胜一筹，{B}负伤，怨气更深。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [2, 5] }, { "type": "res", "rep": 2 }, { "type": "affinity", "a": "A", "b": "B", "amount": -10 }], "result": "{B}略胜一筹，{A}负伤，怨气更深。" } }], "result": "" },
+      { "label": "不加理会", "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": -12 }], "result": "两人的嫌隙越来越深。" }
+    ]
+  },
+  {
+    "id": "heirloom", "title": "师父传宝", "roles": { "A": "masterPair.0", "B": "masterPair.1" }, "weight": 2,
+    "text": "{B}想把年轻时的护身法宝传给徒弟{A}，却又有些舍不得。",
+    "options": [
+      { "label": "劝{B}传给徒弟", "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": 20 }, { "type": "exp", "who": "A", "amount": 0.2 }], "result": "{A}得了法宝，对师父更加敬重。" },
+      { "label": "法宝留着，{B}自己防身", "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": -5 }], "result": "{B}收起法宝，{A}有些失落。" }
+    ]
+  },
+  {
+    "id": "talk_back", "title": "顶撞师父", "roles": { "A": "masterPair.0", "B": "masterPair.1" }, "weight": 2,
+    "text": "{A}当众顶撞师父{B}，说其所传心法早已过时。",
+    "options": [
+      { "label": "支持师父，罚{A}面壁", "effects": [{ "type": "busy", "who": "A", "months": 2 }, { "type": "affinity", "a": "A", "b": "L", "amount": -10 }, { "type": "affinity", "a": "B", "b": "L", "amount": 10 }], "result": "{A}面壁两月，心中仍有不服。" },
+      { "label": "让师徒二人论道辩个明白", "effects": [{ "type": "chance", "p": 0.5, "stat": "A.comprehension",
+        "then": { "effects": [{ "type": "exp", "who": "A", "amount": 0.2 }, { "type": "exp", "who": "B", "amount": 0.2 }, { "type": "affinity", "a": "A", "b": "B", "amount": 10 }], "result": "一番论道，师徒各有所悟。" },
+        "else": { "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": -25 }], "result": "越辩越僵，师徒不欢而散。" } }], "result": "" }
+    ]
+  },
+  {
+    "id": "couple_fight", "title": "道侣口角", "roles": { "A": "couple.0", "B": "couple.1" }, "weight": 2,
+    "text": "道侣{A}与{B}为琐事吵得不可开交，整座峰头都听得见。",
+    "options": [
+      { "label": "掌门出面调解", "effects": [{ "type": "busy", "who": "L", "months": 1 }, { "type": "affinity", "a": "A", "b": "B", "amount": 15 }], "result": "两人言归于好。" },
+      { "label": "清官难断家务事", "effects": [{ "type": "chance", "p": 0.5,
+        "then": { "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": 5 }], "result": "吵过之后，两人反而更亲近了。" },
+        "else": { "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": -25 }], "result": "两人冷战数月，裂痕难消。" } }], "result": "" }
+    ]
+  },
+  {
+    "id": "child_sign", "title": "孩童异象", "roles": { "A": "child" }, "weight": 2,
+    "text": "年幼的{A}睡梦中周身泛起灵光，引得众人围观。",
+    "options": [
+      { "label": "重点栽培（80 灵石）", "requires": { "stones": 80 }, "effects": [{ "type": "res", "stones": -80 }, { "type": "aptitude", "who": "A", "amount": 10 }], "result": "宗门以灵药温养{A}的经脉。" },
+      { "label": "平常对待，不必声张", "effects": [{ "type": "aptitude", "who": "A", "amount": 3 }], "result": "灵光渐渐散去，{A}依旧是个寻常孩子。" }
+    ]
+  },
+  {
+    "id": "jealousy", "title": "嫉妒", "roles": { "A": "highApt", "B": "any" }, "weight": 2,
+    "text": "{B}见{A}进境神速，心生嫉妒，背后说了不少闲话。",
+    "options": [
+      { "label": "训诫{B}", "effects": [{ "type": "affinity", "a": "B", "b": "L", "amount": -10 }, { "type": "affinity", "a": "A", "b": "B", "amount": 5 }], "result": "{B}嘴上认错，心里仍不服气。" },
+      { "label": "让{A}多指点{B}", "effects": [{ "type": "exp", "who": "B", "amount": 0.2 }, { "type": "affinity", "a": "A", "b": "B", "amount": 10 }], "result": "{A}耐心指点，{B}羞愧之余也有所得。" },
+      { "label": "不加理会", "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": -20 }], "result": "闲话越传越难听。" }
+    ]
+  },
+  {
+    "id": "sworn", "title": "结拜", "roles": { "A": "pairFriend.0", "B": "pairFriend.1" }, "weight": 2,
+    "text": "{A}与{B}意气相投，想在祖师像前结为异姓之交。",
+    "options": [
+      { "label": "准了，由掌门见证", "effects": [{ "type": "affinity", "a": "A", "b": "B", "amount": 25 }, { "type": "res", "rep": 1 }], "result": "两人焚香结拜，誓同进退。" },
+      { "label": "修行之人，何必拘于俗礼", "effects": [], "result": "两人一笑置之。" }
+    ]
+  },
+  {
+    "id": "merchant", "title": "行商", "roles": {}, "weight": 3,
+    "text": "一支行商队伍路过山脚，愿意和宗门交易灵药。",
+    "options": [
+      { "label": "买 40 份灵药（60 灵石）", "requires": { "stones": 60 }, "effects": [{ "type": "res", "stones": -60, "herbs": 40 }], "result": "药房又充实了。" },
+      { "label": "卖 40 份灵药（得 90 灵石）", "requires": { "herbs": 40 }, "effects": [{ "type": "res", "stones": 90, "herbs": -40 }], "result": "灵石进账。" },
+      { "label": "不交易", "effects": [], "result": "商队继续上路。" }
+    ]
+  },
+  {
+    "id": "blight", "title": "药园虫害", "roles": { "A": "any" }, "when": { "building": { "herbGarden": 1 } }, "weight": 2,
+    "text": "药园里生了噬灵虫，灵药一夜之间枯了一片。",
+    "options": [
+      { "label": "派{A}去除虫（两个月）", "effects": [{ "type": "busy", "who": "A", "months": 2 }, { "type": "res", "herbsPct": -0.15 }], "result": "{A}忙了两个月，总算保住了大半药园。" },
+      { "label": "任其自生自灭", "effects": [{ "type": "res", "herbsPct": -0.5 }], "result": "虫害蔓延，灵药损失过半。" }
+    ]
+  },
+  {
+    "id": "seekers", "title": "求师者", "roles": {}, "when": { "minRep": 30 }, "weight": 2,
+    "text": "山门外跪着几个少年，说是慕名而来，求入宗门。",
+    "options": [
+      { "label": "全部收下", "effects": [{ "type": "recruit", "count": 2, "aptitude": [25, 65], "age": [12, 18] }], "result": "宗门又添了两名弟子。" },
+      { "label": "设下考验，只收最出色的", "effects": [{ "type": "chance", "p": 0.5,
+        "then": { "effects": [{ "type": "recruit", "count": 1, "aptitude": [65, 90], "age": [12, 16] }], "result": "考验之后，留下一位资质出众的少年。" },
+        "else": { "effects": [], "result": "无人通过考验，少年们失望离去。" } }], "result": "" },
+      { "label": "宗门清修，一概不收", "effects": [{ "type": "res", "rep": -2 }], "result": "少年们怏怏离去。" }
+    ]
+  },
+  {
+    "id": "foundling", "title": "山门弃婴", "roles": {}, "weight": 1,
+    "text": "清晨开山门时，石阶上放着一个襁褓，婴儿身边压着一块玉佩。",
+    "options": [
+      { "label": "收养", "effects": [{ "type": "recruit", "count": 1, "aptitude": [10, 95], "age": [0, 1] }], "result": "宗门多了一个孩子。" },
+      { "label": "送到山下凡人家中", "effects": [{ "type": "res", "rep": -1 }], "result": "孩子被送下山去。" }
+    ]
+  },
+  {
+    "id": "offering", "title": "凡人供奉", "roles": {}, "when": { "minRep": 40 }, "weight": 2,
+    "text": "山下城主备了厚礼，求宗门庇护一方。",
+    "options": [
+      { "label": "收下供奉", "effects": [{ "type": "res", "stones": 100 }], "result": "得灵石 100。" },
+      { "label": "回赠丹药，结个善缘", "requires": { "herbs": 20 }, "effects": [{ "type": "res", "herbs": -20, "rep": 6 }], "result": "宗门在凡人中名声更好了。" }
+    ]
+  },
+  {
+    "id": "thief", "title": "盗贼", "roles": { "A": "young" }, "weight": 2,
+    "text": "夜里有贼人潜入库房，被{A}撞见，贼人夺路而逃。",
+    "options": [
+      { "label": "让{A}追", "effects": [{ "type": "chance", "p": 0.65, "stat": "A.aptitude",
+        "then": { "effects": [{ "type": "res", "stones": 40, "rep": 2 }], "result": "{A}追回赃物，还缴获了贼人的储物袋。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [2, 6] }, { "type": "res", "stones": -30 }], "result": "{A}中了埋伏，负伤而回，失窃的灵石也没追回。" } }], "result": "" },
+      { "label": "穷寇莫追，加强戒备", "effects": [{ "type": "res", "stones": -30 }], "result": "丢了一些灵石，以后多留个心眼。" }
+    ]
+  },
+  {
+    "id": "vein", "title": "灵脉异动", "roles": { "A": "any" }, "weight": 2,
+    "text": "后山地底灵气翻涌，似有一条小灵脉显露。",
+    "options": [
+      { "label": "派{A}开采（三个月）", "effects": [{ "type": "busy", "who": "A", "months": 3 }, { "type": "res", "stones": 150 }], "result": "采得灵石 150。" },
+      { "label": "封存灵脉，滋养山门气运", "effects": [{ "type": "luck", "amount": 2 }], "result": "灵脉沉入地底，宗门气运似乎更旺了。" }
+    ]
+  },
+  {
+    "id": "rumor", "title": "谣言", "roles": {}, "when": { "minRep": 20 }, "weight": 2,
+    "text": "坊间流传{sect}弟子仗势欺人，声望受损。",
+    "options": [
+      { "label": "派人四处澄清（40 灵石）", "requires": { "stones": 40 }, "effects": [{ "type": "res", "stones": -40 }], "result": "谣言渐渐平息。" },
+      { "label": "清者自清，置之不理", "effects": [{ "type": "res", "rep": -8 }], "result": "谣言越传越广。" }
+    ]
+  },
+  {
+    "id": "spy", "title": "敌宗探子", "roles": { "A": "any" }, "weight": 2,
+    "text": "{A}发现有外宗探子在山门附近窥探。",
+    "options": [
+      { "label": "命{A}擒拿", "effects": [{ "type": "chance", "p": 0.6, "stat": "A.aptitude",
+        "then": { "effects": [{ "type": "res", "rep": 5 }], "result": "{A}生擒探子，宗门扬威。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [4, 8] }], "result": "探子修为不弱，{A}反被打伤。" } }], "result": "" },
+      { "label": "驱逐了事", "effects": [{ "type": "res", "rep": -2 }], "result": "探子大摇大摆地走了。" }
+    ]
+  },
+  {
+    "id": "challenge", "title": "外宗挑战", "roles": { "A": "strongest" }, "when": { "minRep": 50 }, "weight": 2,
+    "text": "邻宗派弟子上门切磋，指名要与{A}一战。",
+    "options": [
+      { "label": "应战", "effects": [{ "type": "chance", "p": 0.5, "stat": "A.power",
+        "then": { "effects": [{ "type": "res", "rep": 10, "stones": 50 }, { "type": "luck", "amount": 1 }], "result": "{A}大胜，对方奉上彩头而去。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [3, 8] }, { "type": "res", "rep": -5 }], "result": "{A}落败负伤，宗门颜面受损。" } }], "result": "" },
+      { "label": "婉拒", "effects": [{ "type": "res", "rep": -5 }], "result": "对方冷笑而去。" }
+    ]
+  },
+  {
+    "id": "rogue", "title": "散修投奔", "roles": {}, "weight": 2,
+    "text": "一名中年散修负伤上山，愿以余生效力换宗门庇护。",
+    "options": [
+      { "label": "收留", "effects": [{ "type": "recruit", "count": 1, "aptitude": [30, 60], "age": [40, 70], "realm": 1 }], "result": "散修拜入宗门，成了一名筑基弟子。" },
+      { "label": "赠些灵石打发走（20 灵石）", "requires": { "stones": 20 }, "effects": [{ "type": "res", "stones": -20, "rep": 1 }], "result": "散修道谢下山。" }
+    ]
+  },
+  {
+    "id": "beast_cub", "title": "受伤灵兽", "roles": { "A": "any" }, "weight": 2,
+    "text": "{A}在山中遇到一只受伤的灵狐。",
+    "options": [
+      { "label": "用灵药救治（15 灵药）", "requires": { "herbs": 15 }, "effects": [{ "type": "res", "herbs": -15, "rep": 2 }, { "type": "luck", "amount": 1 }, { "type": "trait", "who": "A", "add": "温和" }], "result": "灵狐伤愈，回头望了{A}一眼，消失在林中。" },
+      { "label": "取其内丹换灵石", "effects": [{ "type": "res", "stones": 80 }, { "type": "trait", "who": "A", "add": "贪财" }], "result": "得灵石 80，{A}心中却有些异样。" }
+    ]
+  },
+  {
+    "id": "demon_lure", "title": "魔修蛊惑", "roles": { "A": "young" }, "weight": 1,
+    "text": "有人看见{A}深夜与一名黑袍人密会，疑似魔修蛊惑。",
+    "options": [
+      { "label": "严加看管半年", "effects": [{ "type": "busy", "who": "A", "months": 6 }, { "type": "affinity", "a": "A", "b": "L", "amount": -15 }], "result": "{A}被禁足半年，对宗门颇有怨言。" },
+      { "label": "相信弟子", "effects": [{ "type": "chance", "p": 0.75,
+        "then": { "effects": [{ "type": "affinity", "a": "A", "b": "L", "amount": 15 }], "result": "原来是一场误会，{A}感激掌门信任。" },
+        "else": { "effects": [{ "type": "leave", "who": "A", "cause": "堕入魔道，叛出宗门" }, { "type": "res", "rep": -10 }], "result": "{A}终究堕入魔道，叛出宗门。" } }], "result": "" }
+    ]
+  },
+  {
+    "id": "ruins", "title": "上古遗迹", "roles": { "A": "strongest", "B": "any" }, "when": { "minRep": 60 }, "weight": 1,
+    "text": "百里外上古遗迹现世，各方修士蜂拥而去。",
+    "options": [
+      { "label": "派{A}与{B}同去", "effects": [{ "type": "chance", "p": 0.5, "stat": "A.power",
+        "then": { "effects": [{ "type": "exp", "who": "A", "amount": 0.5 }, { "type": "exp", "who": "B", "amount": 0.5 }, { "type": "res", "stones": 120 }, { "type": "luck", "amount": 2 }], "result": "两人满载而归，修为、灵石俱有所得。" },
+        "else": { "effects": [{ "type": "injury", "who": "A", "months": [6, 12] }, { "type": "injury", "who": "B", "months": [6, 12] }], "result": "遗迹中凶险重重，两人重伤而回。" } }], "result": "" },
+      { "label": "不去凑热闹", "effects": [], "result": "宗门按兵不动。" }
+    ]
+  }
+]

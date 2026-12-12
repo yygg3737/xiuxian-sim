@@ -3,8 +3,11 @@ import { Rng } from './rng';
 import { cloneState } from './state';
 import { createPerson, discipleCap, lifespanMonths, living, realmLabel, uniqueName } from './person';
 import {
-  addAffinity, assignMasters, isChild, monthlyBirths, monthlyInteractions, monthlyMarriages, onDeath, pickMaster,
+  addAffinity, assignMasters, isChild, monthlyBirths, monthlyInteractions, monthlyMarriages, pickMaster,
 } from './relations';
+import { kill } from './death';
+import { maybeTriggerEvent } from './events';
+import { monthlyCalamity } from './calamity';
 import type { GameState, LogEntry, MonthReport, Person, Resources } from './types';
 
 const LOG_KEEP = 300;
@@ -14,7 +17,7 @@ export function advanceMonth(prev: GameState): { state: GameState; report: Month
   const s = cloneState(prev);
   const entries: LogEntry[] = [];
   // 断代或等玩家选掌门时，时间不走
-  if (s.gameOver || s.pendingSuccession) return { state: s, report: { month: s.month, entries, delta: zeroRes() } };
+  if (s.gameOver || s.pendingSuccession || s.pendingEvent) return { state: s, report: { month: s.month, entries, delta: zeroRes() } };
 
   const rng = new Rng(s.rngState);
   const before = { ...s.resources };
@@ -30,6 +33,7 @@ export function advanceMonth(prev: GameState): { state: GameState; report: Month
     p.ageMonths += 1;
     if (p.injury > 0) {
       p.injury -= 1;
+      if (p.injury === 0) p.busyKind = undefined;
       continue;
     }
     if (isChild(p)) continue; // 孩子不派工
@@ -68,8 +72,23 @@ export function advanceMonth(prev: GameState): { state: GameState; report: Month
   // 6. 每年一次招收弟子
   if (s.month % 12 === 0) recruit(s, rng, log);
 
-  // 7. 掌门继任
+  // 7. 灾劫
+  monthlyCalamity(s, rng, log);
+
+  // 8. 掌门继任
   ensureLeader(s, log);
+
+  // 9. 声望里程碑给气运
+  for (const m of [50, 100, 200, 300]) {
+    if (s.resources.reputation >= m && !s.repMilestones.includes(m)) {
+      s.repMilestones.push(m);
+      s.luck += 3;
+      log({ kind: 'luck', text: `宗门声望达到 ${m}，气运 +3。` });
+    }
+  }
+
+  // 10. 随机事件（挂起，等玩家选）
+  if (!s.gameOver) maybeTriggerEvent(s, rng);
 
   s.rngState = rng.state;
   s.log.push(...entries);
@@ -188,13 +207,21 @@ export function breakthroughChance(p: Person): number {
 
 function attemptBreakthrough(s: GameState, p: Person, rng: Rng, log: Log): void {
   const from = realm(p.realm).name;
-  if (rng.chance(breakthroughChance(p))) {
+  const guaranteed = p.guaranteed === true;
+  if (guaranteed || rng.chance(breakthroughChance(p))) {
+    p.guaranteed = undefined;
     p.realm += 1;
     p.stage = 0;
     p.exp = 0;
     s.stats.breakthroughs += 1;
     s.resources.reputation += 5 * p.realm;
-    log({ kind: 'breakthrough', text: `${p.name}突破成功，由${from}踏入${realm(p.realm).name}！`, personId: p.id });
+    const luck = [0, 1, 3, 6][p.realm] ?? 6;
+    s.luck += luck;
+    log({
+      kind: 'breakthrough',
+      text: `${p.name}${guaranteed ? '借保底符之力' : ''}突破成功，由${from}踏入${realm(p.realm).name}！气运 +${luck}。`,
+      personId: p.id,
+    });
     return;
   }
   const need = realm(p.realm).expPerStage;
@@ -207,23 +234,15 @@ function attemptBreakthrough(s: GameState, p: Person, rng: Rng, log: Log): void 
     p.stage = 1;
     p.exp = 0;
     p.injury = rng.int(24, 60);
+    p.busyKind = undefined;
     log({ kind: 'fail', text: `${p.name}冲击${realm(p.realm + 1).name}时走火入魔，修为跌落，重伤 ${p.injury} 个月。`, personId: p.id });
     return;
   }
   // 普通失败：后期修为散尽，需重新积累一整个小阶段
   p.exp = need * 0.1;
   p.injury = rng.int(3, 12);
+  p.busyKind = undefined;
   log({ kind: 'fail', text: `${p.name}冲击${realm(p.realm + 1).name}失败，受伤 ${p.injury} 个月。`, personId: p.id });
-}
-
-function kill(s: GameState, p: Person, cause: string, log: Log, rng: Rng): void {
-  if (!p.alive) return;
-  p.alive = false;
-  p.deathMonth = s.month;
-  p.deathCause = cause;
-  s.stats.deaths += 1;
-  log({ kind: 'death', text: `${p.name}（${realmLabel(p)}，${Math.floor(p.ageMonths / 12)} 岁）${cause}。`, personId: p.id });
-  onDeath(s, p, rng, log, (q, c) => kill(s, q, c, log, rng));
 }
 
 function recruit(s: GameState, rng: Rng, log: Log): void {
@@ -287,6 +306,7 @@ export function installLeader(s: GameState, p: Person): void {
   s.pendingSuccession = false;
   s.leaders.push({ personId: p.id, name: p.name, fromMonth: s.month });
   s.resources.reputation += 3;
+  if (s.leaders.length > 1) s.luck += 3;
   const text = `${p.name}（${realmLabel(p)}）继任第 ${s.leaders.length} 代掌门。`;
   s.log.push({ month: s.month, kind: 'leader', text, personId: p.id });
 }

@@ -1,5 +1,6 @@
 import { REALMS } from './data';
 import type { GameState } from './types';
+import { lifespanMonths } from './person';
 
 /** 数值健康检查：返回问题列表，空数组表示正常 */
 export function checkInvariants(s: GameState): string[] {
@@ -12,6 +13,8 @@ export function checkInvariants(s: GameState): string[] {
   num('灵石', s.resources.spiritStones, 1e6);
   num('灵药', s.resources.herbs, 1e4);
   num('声望', s.resources.reputation, 1e4);
+  num('气运点', s.luck, 1e4);
+  if (s.pendingEvent && s.pendingSuccession) errs.push('同时在等事件和选掌门');
 
   const ids = new Set<number>();
   for (const p of s.people) {
@@ -22,7 +25,7 @@ export function checkInvariants(s: GameState): string[] {
     if (p.realm < 0 || p.realm >= REALMS.length) errs.push(`${p.name} 境界越界 ${p.realm}`);
     if (p.stage < 0 || p.stage > 2) errs.push(`${p.name} 小阶段越界 ${p.stage}`);
     if (p.aptitude < 1 || p.aptitude > 100) errs.push(`${p.name} 资质越界 ${p.aptitude}`);
-    if (p.alive && p.ageMonths > REALMS[p.realm]!.lifespanYears * 12) errs.push(`${p.name} 超过寿元仍活着`);
+    if (p.alive && p.ageMonths > lifespanMonths(p)) errs.push(`${p.name} 超过寿元仍活着`);
   }
   if (s.people.filter((p) => p.alive).length > 50) errs.push('弟子数超过上限');
   for (const p of s.people) {

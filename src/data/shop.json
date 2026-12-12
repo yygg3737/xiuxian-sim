@@ -1,0 +1,7 @@
+[
+  { "id": "revive",    "name": "复活老祖",   "desc": "从族谱里选一位已故先人复活，回到生前境界。每代掌门在位期间限一次。", "cost": 30, "target": "dead" },
+  { "id": "blessing",  "name": "灵根祝福",   "desc": "下一个出生的孩子灵根必定上等（资质 85 以上）。", "cost": 15, "target": "none" },
+  { "id": "guarantee", "name": "突破保底符", "desc": "选一人，下一次大境界突破必定成功。", "cost": 8, "target": "living" },
+  { "id": "longevity", "name": "续命丹",     "desc": "选一人，寿元增加 30 年，多撑几年等继承人长成。", "cost": 10, "target": "living" },
+  { "id": "ward",      "name": "天劫替身",   "desc": "灾劫中抵挡一次死亡。可以囤着。", "cost": 8, "target": "none" }
+]

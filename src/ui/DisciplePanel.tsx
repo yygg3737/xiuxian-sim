@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  TASKS, TASK_NAMES, ageYears, breakthroughChance, isChild, realm, realmLabel, technique, unlockedTechniques, REALMS,
+  TASKS, TASK_NAMES, ageYears, breakthroughChance, isChild, lifespanYears, realm, realmLabel, technique, unlockedTechniques, REALMS,
 } from '../core';
 import { byId } from './people';
 import type { Person, Task } from '../core';
@@ -71,7 +71,7 @@ function DiscipleCard(props: {
   const { p, isLeader, techs } = props;
   const need = realm(p.realm).expPerStage;
   const pct = Math.min(100, (p.exp / need) * 100);
-  const life = realm(p.realm).lifespanYears;
+  const life = lifespanYears(p);
   const age = ageYears(p);
   const old = age / life > 0.8;
   const canBreak = p.stage === 2 && p.realm < REALMS.length - 1;
@@ -83,7 +83,10 @@ function DiscipleCard(props: {
         <button className="link name" onClick={props.onSelect}>{p.name}</button>
         {young && <span className="badge">年幼</span>}
         {isLeader && <span className="badge leader">掌门</span>}
-        {p.injury > 0 && <span className="badge hurt">伤 {p.injury} 月</span>}
+        {p.injury > 0 && (
+          <span className={`badge ${p.busyKind ? '' : 'hurt'}`}>{p.busyKind ? '闭关' : '伤'} {p.injury} 月</span>
+        )}
+        {p.guaranteed && <span className="badge leader">保底</span>}
         <span className="realm">{realmLabel(p)}</span>
       </div>
       <div className="card-meta">

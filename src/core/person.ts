@@ -54,8 +54,12 @@ export function ageYears(p: Person): number {
   return Math.floor(p.ageMonths / 12);
 }
 
+export function lifespanYears(p: Person): number {
+  return realm(p.realm).lifespanYears + (p.bonusLifespanYears ?? 0);
+}
+
 export function lifespanMonths(p: Person): number {
-  return realm(p.realm).lifespanYears * 12;
+  return lifespanYears(p) * 12;
 }
 
 export function realmLabel(p: Person): string {

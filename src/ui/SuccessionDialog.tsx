@@ -1,4 +1,4 @@
-import { breakthroughChance, realm, successorCandidates, ageYears, realmLabel, REALMS } from '../core';
+import { lifespanYears, breakthroughChance, realm, successorCandidates, ageYears, realmLabel, REALMS } from '../core';
 import type { Game } from './useGame';
 import { byId, support } from './people';
 
@@ -19,7 +19,7 @@ export function SuccessionDialog({ game }: { game: Game }) {
         <ul className="candidates">
           {candidates.map((p) => {
             const sup = support(state, p);
-            const left = realm(p.realm).lifespanYears - ageYears(p);
+            const left = lifespanYears(p) - ageYears(p);
             return (
               <li key={p.id} className="card">
                 <div className="card-head">

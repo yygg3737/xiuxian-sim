@@ -1,11 +1,12 @@
 import { BUILDINGS, TECHNIQUES, upgradeCost } from '../core';
 import type { Game } from './useGame';
+import { ShopPanel } from './ShopPanel';
 
 const TASK_HELP: [string, string][] = [
   ['修炼', '涨修为最快，每月按境界消耗灵石'],
   ['采药', '产灵药'],
   ['炼丹', '每月用 3 份灵药换灵石，悟性越高换得越多'],
-  ['守山', '涨声望，声望高招到的弟子多'],
+  ['守山', '涨声望；兽潮来袭时守山弟子战力算两倍'],
   ['外出历练', '涨修为和声望，可能捡到灵石，也可能受伤或陨落'],
 ];
 
@@ -13,6 +14,7 @@ export function SectPanel({ game }: { game: Game }) {
   const { state } = game;
   return (
     <>
+      <ShopPanel game={game} />
       <h2>建筑</h2>
       <ul className="buildings">
         {BUILDINGS.map((b) => {
