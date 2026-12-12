@@ -34,9 +34,10 @@ export function advanceMonth(prev: GameState): { state: GameState; report: Month
   // 3. 维持开销：每人每月 0.5 灵石（不够时记一次短缺）
   const upkeep = living(s).length * 0.5;
   s.resources.spiritStones -= upkeep;
-  if (s.resources.spiritStones < 0) {
-    s.resources.spiritStones = 0;
-    log({ kind: 'shortage', text: '灵石耗尽，弟子们只能清修度日。' });
+  if (s.resources.spiritStones < 0) s.resources.spiritStones = 0;
+  // 只在刚耗尽的那个月记一次，不然日志会被刷屏
+  if (s.resources.spiritStones < 1 && before.spiritStones >= 1) {
+    log({ kind: 'shortage', text: '灵石耗尽！修炼效果减半，派人去炼丹吧。' });
   }
 
   // 4. 声望缓慢回落（防止无限增长），灵药会腐坏（上限随药园等级）

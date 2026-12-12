@@ -97,3 +97,12 @@ describe('M1 验收：自动跑 200 年不报错，数值不爆', () => {
     });
   }
 });
+
+describe('不托管时的经济', () => {
+  it('按开局分工放着不管，灵石耗尽只记一次而不是每月刷屏', () => {
+    const { state, reports } = advanceMonths(newGame({ seed: 11 }), 50 * 12);
+    const shortages = reports.flatMap((r) => r.entries).filter((e) => e.kind === 'shortage').length;
+    expect(shortages).toBeLessThan(15);
+    expect(checkInvariants(state)).toEqual([]);
+  });
+});

@@ -1,11 +1,13 @@
 # 修仙传代模拟器
 
-网页单机修仙宗门传代模拟。当前进度：**M1 模拟核心**（纯逻辑，没有界面）。
+网页单机修仙宗门传代模拟。当前进度：**M2 最简界面**（M1 模拟核心 + 可以点着玩的网页）。
 
 ## 运行
 
 ```bash
 npm install
+npm run dev                              # 本地打开网页版（手机同一局域网可访问 --host）
+npm run build                            # 打包到 dist/，可直接放静态托管
 npm run sim -- --seed 42 --years 200     # 自动推演 200 年，--verbose 看全部日志
 npm test                                 # 单元测试 + 20 个种子各跑 200 年的验收
 npm run typecheck
@@ -22,6 +24,7 @@ npm run typecheck
 | `src/core/autoplay.ts` | 自动掌门，给命令行压测和以后的「托管」用 |
 | `src/core/invariants.ts` | 数值健康检查 |
 | `src/cli/run.ts` | 命令行推演 |
+| `src/ui/` | 网页界面（React）：顶栏资源与推进按钮、弟子 / 宗门 / 月报三块；手机下方标签切换，电脑三栏 |
 
 所有函数都是「旧状态 → 新状态」，不修改输入；随机数带种子，状态存在存档里，同一种子同一操作结果完全一样。
 

@@ -40,7 +40,13 @@ export function newGame(opts: NewGameOptions = {}): GameState {
   s.leaders.push({ personId: founder.id, name: founder.name, fromMonth: 0 });
 
   const n = opts.startingDisciples ?? rng.int(6, 8);
-  for (let i = 0; i < n; i++) s.people.push(createPerson(rng, s.nextId++, 0));
+  const disciples = Array.from({ length: n }, () => createPerson(rng, s.nextId++, 0));
+  // 起始分工：资质最低的两人炼丹、一人采药，其余修炼，开局不至于很快断粮
+  const byApt = [...disciples].sort((a, b) => a.aptitude - b.aptitude);
+  byApt[0]!.task = 'alchemy';
+  byApt[1]!.task = 'alchemy';
+  byApt[2]!.task = 'gather';
+  s.people.push(...disciples);
 
   s.rngState = rng.state;
   return s;
