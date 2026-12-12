@@ -1,6 +1,7 @@
 import { BUILDINGS, TECHNIQUES, upgradeCost } from '../core';
 import type { Game } from './useGame';
 import { ShopPanel } from './ShopPanel';
+import { SavePanel } from './SavePanel';
 
 const TASK_HELP: [string, string][] = [
   ['修炼', '涨修为最快，每月按境界消耗灵石'],
@@ -78,16 +79,7 @@ export function SectPanel({ game }: { game: Game }) {
         ))}
       </dl>
 
-      <h2>存档</h2>
-      <p className="hint">每次操作都会自动存在本机浏览器里。种子 {state.seed}。</p>
-      <button
-        className="danger"
-        onClick={() => {
-          if (confirm('重开一局会覆盖当前存档，确定吗？')) game.restart();
-        }}
-      >
-        重开一局
-      </button>
+      <SavePanel game={game} />
     </>
   );
 }

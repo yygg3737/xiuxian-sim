@@ -183,3 +183,9 @@ small.down { color: var(--cinnabar); }
   .res { padding: 0.3rem 0.45rem; }
   .res-value { font-size: 1rem; }
 }
+
+/* 存档 */
+.loading { padding: 3rem 1rem; text-align: center; color: var(--ink-soft); }
+.code { width: 100%; font-family: ui-monospace, monospace; font-size: 0.75rem; border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem; margin: 0.4rem 0; background: #fff; resize: vertical; word-break: break-all; }
+.save-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.save-actions button { flex: 1 1 auto; }

@@ -1,6 +1,15 @@
 # 修仙传代模拟器
 
-网页单机修仙宗门传代模拟。当前进度：**M4 事件与灾劫**（30 条事件、兽潮、家族商城）。
+网页单机修仙宗门传代模拟。垂直切片 M1–M5 已完成：模拟核心、网页界面、关系与传代、事件与兽潮、家族商城、存档与离线。
+
+## 在线玩
+
+推到 `main` 后，GitHub Actions 会跑类型检查和测试、打包，然后发布到 GitHub Pages：
+https://yygg3737.github.io/xiuxian-sim/
+
+第一次需要在仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**。
+
+手机浏览器打开后可以「添加到主屏幕」，之后离线也能玩。存档在本机浏览器（IndexedDB），换设备用「宗门 → 存档」里的存档码。
 
 ## 运行
 
@@ -24,6 +33,9 @@ npm run typecheck
 | `src/core/events.ts` + `src/data/events.json` | 事件库：按条件选角色、选项效果、概率分支。加事件只改 JSON |
 | `src/core/calamity.ts` | 兽潮：提前一年预警，按守山战力结算 |
 | `src/core/shop.ts` + `src/data/shop.json` | 家族商城：气运点兑换道具，越买越贵 |
+| `src/core/savecode.ts` | 存档码：压缩 + base64，导入时校验 |
+| `src/ui/storage.ts` | 自动存档到 IndexedDB，读不了退回 localStorage |
+| `public/sw.js` | 离线缓存 |
 | `src/core/actions.ts` | 玩家操作：派工、换功法、升级建筑、选掌门、指婚 |
 | `src/core/autoplay.ts` | 自动掌门，给命令行压测和以后的「托管」用 |
 | `src/core/invariants.ts` | 数值健康检查 |

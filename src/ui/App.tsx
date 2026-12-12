@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadSave } from './storage';
+import type { GameState } from '../core';
 import { DisciplePanel } from './DisciplePanel';
 import { SectPanel } from './SectPanel';
 import { LogPanel } from './LogPanel';
@@ -7,7 +9,7 @@ import { PersonDetail } from './PersonDetail';
 import { SuccessionDialog } from './SuccessionDialog';
 import { EventDialog, ResultDialog } from './EventDialog';
 import { dateLabel, useGame } from './useGame';
-import { defensePower, living, realmLabel } from '../core';
+import { defensePower, living, newGame, realmLabel } from '../core';
 
 type Tab = 'disciples' | 'sect' | 'family' | 'log';
 const TABS: { id: Tab; label: string }[] = [
@@ -18,7 +20,16 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function App() {
-  const game = useGame();
+  const [loaded, setLoaded] = useState<{ state: GameState; error: string | null } | null>(null);
+  useEffect(() => {
+    loadSave().then((r) => setLoaded({ state: r.state ?? newGame(), error: r.error ?? null }));
+  }, []);
+  if (!loaded) return <div className="loading">读取存档…</div>;
+  return <Main initial={loaded.state} loadError={loaded.error} />;
+}
+
+function Main({ initial, loadError }: { initial: GameState; loadError: string | null }) {
+  const game = useGame(initial, loadError);
   const { state } = game;
   const [tab, setTab] = useState<Tab>('disciples');
   const [detail, setDetail] = useState<number | null>(null);
@@ -62,6 +73,11 @@ export function App() {
           </label>
         </div>
         {game.error && <div className="error">{game.error}</div>}
+        {game.loadError && (
+          <div className="error">
+            存档读取失败（{game.loadError}），旧存档没有被覆盖，眼下这局不会自动存档。可以在「宗门 → 存档」导入存档码，或重开一局。
+          </div>
+        )}
         {state.gameOver && (
           <div className="gameover">
             宗门断代，传承 {state.leaders.length} 代，历时 {Math.floor(state.month / 12)} 年。

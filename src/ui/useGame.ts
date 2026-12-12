@@ -1,26 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  advanceMonth, arrangeMarriage, assignTask, autoManage, buyItem, chooseSuccessor, eventDef, resolveEvent, deserialize, newGame, serialize, setTechnique, upgradeBuilding,
+  advanceMonth, arrangeMarriage, assignTask, autoManage, buyItem, chooseSuccessor, decodeSave, encodeSave, eventDef,
+  newGame, resolveEvent, setTechnique, upgradeBuilding,
 } from '../core';
 import type { BuildingId, GameState, LogEntry, MonthReport, Task } from '../core';
+import { writeSave } from './storage';
 
-const SAVE_KEY = 'xiuxian-sim/save';
 /** 快进时遇到这些事就停下来 */
 const STOP_KINDS: LogEntry['kind'][] = [
   'breakthrough', 'fail', 'death', 'leader', 'gameover', 'shortage', 'marriage', 'birth', 'feud', 'divorce', 'succession',
   'calamity',
 ];
 const FAST_FORWARD_LIMIT = 120;
-
-function load(): GameState {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) return deserialize(raw);
-  } catch {
-    // 存档坏了就开新局
-  }
-  return newGame();
-}
 
 export interface Game {
   state: GameState;
@@ -33,6 +24,8 @@ export interface Game {
   buy(itemId: string, target?: number): void;
   auto: boolean;
   error: string | null;
+  /** 读档失败的原因；此时不自动存档，免得覆盖旧存档 */
+  loadError: string | null;
   setAuto(v: boolean): void;
   advance(months: number): void;
   fastForward(): void;
@@ -42,28 +35,50 @@ export interface Game {
   succeed(id: number): void;
   marry(a: number, b: number): void;
   restart(seed?: number): void;
+  exportCode(): Promise<string>;
+  importCode(code: string): Promise<void>;
 }
 
-export function useGame(): Game {
-  const [state, setState] = useState<GameState>(load);
+export function useGame(initial: GameState, initialLoadError: string | null): Game {
+  const [state, setState] = useState<GameState>(initial);
   const [lastReport, setLastReport] = useState<MonthReport | null>(null);
   const [auto, setAuto] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(initialLoadError);
   const [eventResult, setEventResult] = useState<{ title: string; text: string } | null>(null);
   const autoRef = useRef(auto);
   autoRef.current = auto;
-
-  // 每次状态变化自动存档
-  useEffect(() => {
-    try {
-      localStorage.setItem(SAVE_KEY, serialize(state));
-    } catch {
-      // 存储满了或被禁用，忽略
-    }
-  }, [state]);
-
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  // 自动存档：状态变化后 300 毫秒写一次；切走或关闭页面时立刻写
+  const dirty = useRef(false);
+  const loadErrorRef = useRef(loadError);
+  loadErrorRef.current = loadError;
+  useEffect(() => {
+    if (loadError) return;
+    dirty.current = true;
+    const t = setTimeout(() => {
+      dirty.current = false;
+      void writeSave(state);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [state, loadError]);
+  useEffect(() => {
+    const flush = () => {
+      if (dirty.current && !loadErrorRef.current) {
+        dirty.current = false;
+        void writeSave(stateRef.current);
+      }
+    };
+    const onVis = () => document.visibilityState === 'hidden' && flush();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
 
   const commit = (s: GameState) => {
     stateRef.current = s;
@@ -99,10 +114,18 @@ export function useGame(): Game {
     }
   };
 
+  const reset = () => {
+    setEventResult(null);
+    setLastReport(null);
+    setError(null);
+    setLoadError(null);
+  };
+
   return {
     state,
     lastReport,
     eventResult,
+    loadError,
     dismissResult: () => setEventResult(null),
     resolve: (option) => {
       const cur = stateRef.current;
@@ -130,9 +153,13 @@ export function useGame(): Game {
     marry: (a, b) => act((s) => arrangeMarriage(s, a, b)),
     restart: (seed) => {
       commit(newGame({ seed }));
-      setEventResult(null);
-      setLastReport(null);
-      setError(null);
+      reset();
+    },
+    exportCode: () => encodeSave(stateRef.current),
+    importCode: async (code) => {
+      const s = await decodeSave(code); // 出错直接抛给界面
+      commit(s);
+      reset();
     },
   };
 }
