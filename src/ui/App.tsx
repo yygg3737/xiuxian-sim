@@ -4,7 +4,10 @@ import type { GameState } from '../core';
 import { DisciplePanel } from './DisciplePanel';
 import { SectPanel } from './SectPanel';
 import { LogPanel } from './LogPanel';
-import { FamilyPanel } from './FamilyPanel';
+import { RelationGraph } from './RelationGraph';
+import { PersonSheet } from './PersonSheet';
+import { AutoSheet } from './AutoSheet';
+import { ShopPanel } from './ShopPanel';
 import { PersonDetail } from './PersonDetail';
 import { SuccessionDialog } from './SuccessionDialog';
 import { EventDialog, ResultDialog } from './EventDialog';
@@ -12,12 +15,12 @@ import { MS_PER_MONTH_AT_1X, SPEEDS, dateLabel, useGame } from './useGame';
 import type { Game, Speed, Toast } from './useGame';
 import { defensePower, living, newGame, realmLabel } from '../core';
 
-type Tab = 'disciples' | 'sect' | 'family' | 'log';
+type Tab = 'graph' | 'sect' | 'shop' | 'log';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'disciples', label: '弟子' },
+  { id: 'graph', label: '关系图' },
   { id: 'sect', label: '宗门' },
-  { id: 'family', label: '族谱' },
-  { id: 'log', label: '月报' },
+  { id: 'shop', label: '商城' },
+  { id: 'log', label: '纪事' },
 ];
 
 export function App() {
@@ -32,15 +35,24 @@ export function App() {
 function Main({ initial, loadError }: { initial: GameState; loadError: string | null }) {
   const game = useGame(initial, loadError);
   const { state } = game;
-  const [tab, setTab] = useState<Tab>('disciples');
+  const [tab, setTab] = useState<Tab>('graph');
+  const [view, setView] = useState<'graph' | 'list'>('graph');
   const [detail, setDetail] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<number | null>(null);
+  const [autoOpen, setAutoOpen] = useState(false);
+  const pick = (id: number) => {
+    setAutoOpen(false);
+    setDetail(null);
+    setSheet(id);
+  };
   const leader = state.people.find((p) => p.id === state.leaderId);
   const r = state.resources;
   const d = game.yearDelta;
   const cal = state.calamity;
 
   // 看人物详情时时间暂停
-  useEffect(() => game.setHold(detail !== null), [detail]); // eslint-disable-line react-hooks/exhaustive-deps
+  const holding = detail !== null || sheet !== null || autoOpen;
+  useEffect(() => game.setHold(holding), [holding]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 电脑上按空格暂停 / 继续
   const lastSpeed = useRef<Speed>(game.speed || 1);
@@ -91,10 +103,10 @@ function Main({ initial, loadError }: { initial: GameState; loadError: string | 
               </button>
             ))}
           </div>
-          <label className="auto">
-            <input type="checkbox" checked={game.auto} onChange={(e) => game.setAuto(e.target.checked)} />
+          <button className="autobtn" onClick={() => setAutoOpen(true)}>
             托管
-          </label>
+            <small>{autoSummary(state.autoSettings)}</small>
+          </button>
         </div>
         <div className="clock-status">{statusText(game)}</div>
         {game.error && <div className="error">{game.error}</div>}
@@ -120,14 +132,25 @@ function Main({ initial, loadError }: { initial: GameState; loadError: string | 
       </nav>
 
       <main className="panels">
-        <section className={`panel ${tab === 'disciples' ? 'show' : ''}`}>
-          <DisciplePanel game={game} onSelect={setDetail} />
+        <section className={`panel ${tab === 'graph' ? 'show' : ''}`}>
+          <div className="panel-head">
+            <h2>{view === 'graph' ? '关系图' : `名册（${living(state).length}）`}</h2>
+            <div className="seg">
+              <button className={view === 'graph' ? 'active' : ''} onClick={() => setView('graph')}>关系图</button>
+              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>名册</button>
+            </div>
+          </div>
+          {view === 'graph' ? (
+            <RelationGraph s={state} selected={sheet} onSelect={pick} />
+          ) : (
+            <DisciplePanel game={game} onSelect={pick} />
+          )}
         </section>
         <section className={`panel ${tab === 'sect' ? 'show' : ''}`}>
-          <SectPanel game={game} />
+          <SectPanel game={game} onSelect={pick} />
         </section>
-        <section className={`panel ${tab === 'family' ? 'show' : ''}`}>
-          <FamilyPanel game={game} onSelect={setDetail} />
+        <section className={`panel ${tab === 'shop' ? 'show' : ''}`}>
+          <ShopPanel game={game} />
         </section>
         <section className={`panel ${tab === 'log' ? 'show' : ''}`}>
           <LogPanel game={game} />
@@ -138,11 +161,28 @@ function Main({ initial, loadError }: { initial: GameState; loadError: string | 
       <SuccessionDialog game={game} />
       <EventDialog game={game} onSelect={setDetail} />
       <ResultDialog game={game} />
+      {sheet !== null && detail === null && !state.pendingSuccession && (
+        <PersonSheet
+          game={game}
+          id={sheet}
+          onClose={() => setSheet(null)}
+          onSelect={pick}
+          onDetail={(id) => setDetail(id)}
+        />
+      )}
+      {autoOpen && <AutoSheet game={game} onClose={() => setAutoOpen(false)} onSelect={pick} />}
       {detail !== null && !state.pendingSuccession && (
         <PersonDetail game={game} id={detail} onClose={() => setDetail(null)} onSelect={setDetail} />
       )}
     </div>
   );
+}
+
+function autoSummary(a: GameState['autoSettings']): string {
+  if (a.outer && a.inner) return '全部';
+  if (a.outer) return '外门';
+  if (a.inner) return '内门';
+  return '关';
 }
 
 function statusText(game: Game): string {

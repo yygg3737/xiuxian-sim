@@ -5,6 +5,7 @@ import { combatPower, createPerson, discipleCap, living, uniqueName } from './pe
 import { addAffinity, affinity, canMarry, isChild, marry, pickMaster, relKey } from './relations';
 import { Rng } from './rng';
 import { cloneState } from './state';
+import { marryOut } from './sect';
 import type { GameState, LogEntry, Person } from './types';
 
 type Log = (e: Omit<LogEntry, 'month'>) => void;
@@ -23,6 +24,7 @@ export type Effect =
   | { type: 'luck'; amount: number }
   | { type: 'recruit'; count: number; aptitude: [number, number]; age: [number, number]; realm?: number }
   | { type: 'leave'; who: string; cause: string }
+  | { type: 'marryOut'; who: string }
   | { type: 'chance'; p: number; stat?: string; then: Outcome; else: Outcome };
 
 export interface Outcome {
@@ -70,6 +72,8 @@ function single(s: GameState, rule: string): Person[] {
     case 'lowApt': return free(s).filter((p) => p.aptitude <= 35 && p.ageMonths < 60 * 12);
     case 'child': return living(s).filter((p) => isChild(p));
     case 'leader': return free(s).filter((p) => p.id === s.leaderId);
+    case 'singleWoman':
+      return free(s).filter((p) => p.gender === 'F' && p.spouseId === undefined && p.id !== s.leaderId && p.ageMonths >= 18 * 12);
     case 'strongest': {
       const sorted = free(s).sort((a, b) => combatPower(b) - combatPower(a));
       return sorted.slice(0, 1);
@@ -281,6 +285,11 @@ function applyEffects(s: GameState, effects: Effect[], roles: Record<string, num
       case 'leave': {
         const p = who(e.who);
         if (p) kill(s, p, e.cause, log, rng);
+        break;
+      }
+      case 'marryOut': {
+        const p = who(e.who);
+        if (p) marryOut(s, p, log);
         break;
       }
       case 'chance': {

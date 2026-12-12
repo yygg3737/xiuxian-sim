@@ -43,9 +43,9 @@ function richSect(): GameState {
 }
 
 describe('事件', () => {
-  it('30 条事件每条都能凑齐角色，每个选项都能结算且数值正常', () => {
+  it('31 条事件每条都能凑齐角色，每个选项都能结算且数值正常', () => {
     const base = richSect();
-    expect(EVENTS.length).toBe(30);
+    expect(EVENTS.length).toBe(31);
     for (const def of EVENTS) {
       const roles = castRoles(base, def, new Rng(7));
       expect(roles, `事件 ${def.id} 凑不齐角色`).not.toBeNull();
@@ -106,7 +106,10 @@ describe('兽潮', () => {
   function runTo(s: GameState, prepare: boolean): GameState {
     const due = s.calamity!.dueMonth;
     while (s.month < due) {
-      if (s.pendingEvent) s = resolveEvent(s, s.pendingEvent ? 0 : 0).state;
+      if (s.pendingEvent) {
+        const opts = EVENTS.find((e) => e.id === s.pendingEvent!.id)!.options;
+        s = resolveEvent(s, Math.max(0, opts.findIndex((o) => canAfford(s, o)))).state;
+      }
       if (s.pendingSuccession) s = chooseSuccessor(s, successorCandidates(s)[0]!.id);
       for (const p of living(s)) if (!isChild(p)) p.task = prepare ? 'guard' : 'cultivate';
       s = advanceMonth(s).state;

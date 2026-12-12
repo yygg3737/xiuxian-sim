@@ -4,7 +4,7 @@ import {
 } from '../core';
 import type { Person } from '../core';
 import type { Game } from './useGame';
-import { ageLabel, byId, short } from './people';
+import { ageLabel, byId, goneLabel, short } from './people';
 import { Avatar } from './Avatar';
 
 export function PersonDetail({ game, id, onClose, onSelect }: {
@@ -42,7 +42,7 @@ export function PersonDetail({ game, id, onClose, onSelect }: {
           <Avatar p={p} size={44} ring={p.id === state.leaderId ? 'leader' : undefined} />
           <h2 className="dialog-title">{p.name}</h2>
           {p.id === state.leaderId && <span className="badge leader">掌门</span>}
-          <span className="realm">{p.alive ? realmLabel(p) : `已故 · ${realmLabel(p)}`}</span>
+          <span className="realm">{p.alive ? realmLabel(p) : `${goneLabel(p)} · ${realmLabel(p)}`}</span>
           <button className="close" onClick={onClose} aria-label="关闭">×</button>
         </div>
         <div className="card-meta">

@@ -41,13 +41,13 @@ export function DisciplePanel({ game, onSelect }: { game: Game; onSelect(id: num
       {dead.length > 0 && (
         <div className="dead">
           <button className="link" onClick={() => setShowDead(!showDead)}>
-            {showDead ? '收起' : '查看'}已故弟子（{dead.length}）
+            {showDead ? "收起" : "查看"}已故 / 离宗弟子（{dead.length}）
           </button>
           {showDead && (
             <ul>
               {dead.map((p) => (
                 <li key={p.id}>
-                  <button className="link" onClick={() => onSelect(p.id)}>{p.name}</button> {realmLabel(p)}，{ageYears(p)} 岁，{p.deathCause}
+                  <button className="link" onClick={() => onSelect(p.id)}>{p.name}</button> {realmLabel(p)}，{ageYears(p)} 岁，{p.departed ? "远嫁他宗" : p.deathCause}
                 </li>
               ))}
             </ul>

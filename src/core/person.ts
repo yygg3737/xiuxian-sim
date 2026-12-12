@@ -29,6 +29,7 @@ export function createPerson(rng: Rng, id: number, month: number, opts: Partial<
     alive: true,
     joinedMonth: month,
     generation: 1,
+    rank: 'outer',
     ...opts,
   };
 }

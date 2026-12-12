@@ -25,7 +25,7 @@ export function itemCost(s: GameState, id: string): number {
 export function cannotBuy(s: GameState, id: string): string | null {
   if (s.luck < itemCost(s, id)) return '气运点不足';
   if (id === 'revive' && s.reviveGen === s.leaders.length) return '本代已复活过一次';
-  if (id === 'revive' && !s.people.some((p) => !p.alive)) return '族谱里还没有先人';
+  if (id === 'revive' && !s.people.some((p) => !p.alive && !p.departed)) return '族谱里还没有先人';
   if (id === 'blessing' && s.blessNextBirth) return '祝福尚未用掉';
   return null;
 }
@@ -42,6 +42,7 @@ export function buyItem(prev: GameState, id: string, targetId?: number): GameSta
       if (targetId === undefined) throw new ActionError('请选择要复活的先人');
       const p = findPerson(s, targetId);
       if (p.alive) throw new ActionError(`${p.name}还活着`);
+      if (p.departed) throw new ActionError(`${p.name}已远嫁他宗，并未过世`);
       if (living(s).length >= 50) throw new ActionError('宗门人数已满');
       p.alive = true;
       p.deathMonth = undefined;

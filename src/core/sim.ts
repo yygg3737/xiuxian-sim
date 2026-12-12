@@ -303,6 +303,7 @@ function ensureLeader(s: GameState, log: Log): void {
 /** 立新掌门（玩家选或自动选），解除等待状态 */
 export function installLeader(s: GameState, p: Person): void {
   s.leaderId = p.id;
+  p.rank = 'inner';
   s.pendingSuccession = false;
   s.leaders.push({ personId: p.id, name: p.name, fromMonth: s.month });
   s.resources.reputation += 3;

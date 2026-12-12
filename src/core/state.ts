@@ -1,7 +1,8 @@
 import { Rng } from './rng';
 import { createPerson, uniqueName } from './person';
 import type { GameState } from './types';
-import { relKey } from './relations';
+import { isLeaderBlood, relKey } from './relations';
+import type { AutoSettings } from './types';
 
 export interface NewGameOptions {
   seed?: number;
@@ -13,7 +14,7 @@ export function newGame(opts: NewGameOptions = {}): GameState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
   const rng = new Rng(seed);
   const s: GameState = {
-    version: 3,
+    version: 4,
     seed,
     rngState: 0,
     month: 0,
@@ -40,6 +41,7 @@ export function newGame(opts: NewGameOptions = {}): GameState {
     blessNextBirth: false,
     wards: 0,
     repMilestones: [],
+    autoSettings: defaultAutoSettings(),
   };
 
   // 开山掌门：已经是筑基，年纪偏大，制造第一次传代压力
@@ -49,6 +51,7 @@ export function newGame(opts: NewGameOptions = {}): GameState {
     aptitude: rng.bell(65, 20, 40, 95),
   });
   founder.ageMonths = rng.int(140, 175) * 12;
+  founder.rank = 'inner';
   s.people.push(founder);
   s.leaderId = founder.id;
   s.leaders.push({ personId: founder.id, name: founder.name, fromMonth: 0 });
@@ -76,6 +79,10 @@ export function newGame(opts: NewGameOptions = {}): GameState {
   s.nextCalamityMonth = rng.int(15, 25) * 12;
   s.rngState = rng.state;
   return s;
+}
+
+export function defaultAutoSettings(): AutoSettings {
+  return { outer: true, inner: false, events: false, succession: false, calamity: true, shop: false, buildings: false };
 }
 
 export function cloneState(s: GameState): GameState {
@@ -107,6 +114,14 @@ export function deserialize(json: string): GameState {
     });
     Object.assign(raw.stats as object, { events: 0, calamitiesWon: 0, calamitiesLost: 0 });
   }
-  if (raw.version !== 3) throw new Error(`unsupported save version ${String(raw.version)}`);
+  // v3 → v4：内门 / 外门、托管设置；掌门本人和血脉算内门，其余外门
+  if (raw.version === 3) {
+    raw.version = 4;
+    const st = raw as unknown as GameState;
+    st.autoSettings = defaultAutoSettings();
+    for (const p of st.people) p.rank = 'outer';
+    for (const p of st.people) if (isLeaderBlood(st, p)) p.rank = 'inner';
+  }
+  if (raw.version !== 4) throw new Error(`unsupported save version ${String(raw.version)}`);
   return raw as unknown as GameState;
 }

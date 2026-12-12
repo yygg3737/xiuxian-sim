@@ -266,5 +266,14 @@
         "else": { "effects": [{ "type": "injury", "who": "A", "months": [6, 12] }, { "type": "injury", "who": "B", "months": [6, 12] }], "result": "遗迹中凶险重重，两人重伤而回。" } }], "result": "" },
       { "label": "不去凑热闹", "effects": [], "result": "宗门按兵不动。" }
     ]
+  },
+  {
+    "id": "proposal", "title": "提亲", "roles": { "A": "singleWoman" }, "when": { "minRep": 30 }, "weight": 2,
+    "text": "邻近一个宗门遣媒人登门，为他们的少宗主求娶{A}，聘礼颇为丰厚。",
+    "options": [
+      { "label": "答应，送{A}风光出嫁", "effects": [{ "type": "res", "stones": 150, "rep": 12 }, { "type": "marryOut", "who": "A" }], "result": "{A}披红出嫁，两宗从此交好。宗门得聘礼灵石 150、声望 +12。" },
+      { "label": "问问{A}自己的意思", "effects": [{ "type": "chance", "p": 0.5, "then": { "effects": [{ "type": "res", "stones": 100, "rep": 8 }, { "type": "marryOut", "who": "A" }], "result": "{A}红着脸点了头，远嫁他乡。宗门得聘礼灵石 100、声望 +8。" }, "else": { "effects": [{ "type": "affinity", "a": "A", "b": "L", "amount": 15 }], "result": "{A}不愿离开师门，婉言谢绝，对掌门更添感激。" } }], "result": "" },
+      { "label": "婉拒，{A}是本门栋梁", "effects": [{ "type": "res", "rep": -3 }, { "type": "affinity", "a": "A", "b": "L", "amount": 8 }], "result": "媒人悻悻而去，{A}听说后心中一暖。" }
+    ]
   }
 ]

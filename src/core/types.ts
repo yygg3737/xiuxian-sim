@@ -50,6 +50,32 @@ export interface Person {
   guaranteed?: boolean;
   /** 续命丹加的寿元（年） */
   bonusLifespanYears?: number;
+  /** 内门 / 外门：掌门血脉与掌门亲传在内门，招来的在外门 */
+  rank: Rank;
+  /** 已离开宗门（远嫁）：alive 记为 false，但不是去世 */
+  departed?: 'married';
+  /** 单独托管：不论内外门，都由托管安排差事和功法 */
+  auto?: boolean;
+}
+
+export type Rank = 'inner' | 'outer';
+
+/** 托管设置 */
+export interface AutoSettings {
+  /** 外门弟子的差事和功法 */
+  outer: boolean;
+  /** 内门弟子的差事和功法 */
+  inner: boolean;
+  /** 事件自动选第一个付得起的选项 */
+  events: boolean;
+  /** 掌门继任自动选人 */
+  succession: boolean;
+  /** 兽潮将至时自动派战力高的人守山 */
+  calamity: boolean;
+  /** 气运商城自动兑换 */
+  shop: boolean;
+  /** 自动升级建筑 */
+  buildings: boolean;
 }
 
 export interface Resources {
@@ -90,7 +116,7 @@ export interface Calamity {
 }
 
 export interface GameState {
-  version: 3;
+  version: 4;
   seed: number;
   rngState: number;
   /** 从开局起经过的月数 */
@@ -135,6 +161,8 @@ export interface GameState {
   wards: number;
   /** 已领取过气运的声望里程碑 */
   repMilestones: number[];
+  /** 托管设置 */
+  autoSettings: AutoSettings;
 }
 
 export interface MonthReport {

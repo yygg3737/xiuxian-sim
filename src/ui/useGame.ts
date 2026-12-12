@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  advanceMonth, arrangeMarriage, assignTask, autoManage, buyItem, chooseSuccessor, decodeSave, encodeSave, eventDef,
+  advanceMonth, arrangeMarriage, setAutoSettings, setPersonAuto, setRank, takeApprentice, assignTask, autoManage, buyItem, chooseSuccessor, decodeSave, encodeSave, eventDef,
   newGame, resolveEvent, setTechnique, upgradeBuilding,
 } from '../core';
-import type { BuildingId, GameState, LogEntry, MonthReport, Task } from '../core';
+import type { AutoSettings, BuildingId, GameState, LogEntry, MonthReport, Rank, Task } from '../core';
 import { writeSave } from './storage';
 
 /** 可选速度；0 是暂停。1 倍速每 2 秒过一个月，一代人约 20 分钟 */
@@ -45,7 +45,6 @@ export interface Game {
   dismissResult(): void;
   resolve(option: number): void;
   buy(itemId: string, target?: number): void;
-  auto: boolean;
   error: string | null;
   /** 当前速度；0 为暂停 */
   speed: Speed;
@@ -63,7 +62,10 @@ export interface Game {
   dismissToast(id: number): void;
   /** 读档失败的原因；此时不自动存档，免得覆盖旧存档 */
   loadError: string | null;
-  setAuto(v: boolean): void;
+  setAutoSettings(patch: Partial<AutoSettings>): void;
+  setPersonAuto(id: number, v: boolean): void;
+  setRank(id: number, rank: Rank): void;
+  takeApprentice(masterId: number, discipleId: number): void;
   assign(id: number, task: Task): void;
   technique(id: number, techId: string): void;
   upgrade(id: BuildingId): void;
@@ -77,12 +79,9 @@ export interface Game {
 export function useGame(initial: GameState, initialLoadError: string | null): Game {
   const [state, setState] = useState<GameState>(initial);
   const [lastReport, setLastReport] = useState<MonthReport | null>(null);
-  const [auto, setAuto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(initialLoadError);
   const [eventResult, setEventResult] = useState<{ title: string; text: string } | null>(null);
-  const autoRef = useRef(auto);
-  autoRef.current = auto;
   const [speed, setSpeedState] = useState<Speed>(loadSpeed);
   const [hold, setHold] = useState(false);
   const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden');
@@ -129,14 +128,14 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
   // 推进一个月
   const tick = () => {
     let s = stateRef.current;
-    if (autoRef.current) s = autoManage(s);
+    s = autoManage(s, s.autoSettings);
     if (s.gameOver || s.pendingSuccession || s.pendingEvent) {
       commit(s);
       return;
     }
     const { state: adv, report } = advanceMonth(s);
     // 托管时，这个月冒出的事件 / 继任当场替你处理，时间不停
-    const next = autoRef.current ? autoManage(adv) : adv;
+    const next = autoManage(adv, adv.autoSettings);
     commit(next);
     setLastReport(report);
     recentDeltas.current = [...recentDeltas.current.slice(-11), report.delta];
@@ -147,11 +146,6 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
     }
     if (report.entries.some((e) => PAUSE_KINDS.includes(e.kind))) setSpeedState(0);
   };
-  // 中途打开托管时，把眼下待处理的事件 / 继任也交给托管
-  useEffect(() => {
-    const s = stateRef.current;
-    if (auto && (s.pendingEvent || s.pendingSuccession) && !s.gameOver) commit(autoManage(s));
-  }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
   const tickRef = useRef(tick);
   tickRef.current = tick;
 
@@ -242,9 +236,16 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
       }
     },
     buy: (itemId, target) => act((s) => buyItem(s, itemId, target)),
-    auto,
     error,
-    setAuto,
+    setAutoSettings: (patch) =>
+      act((cur) => {
+        // 打开事件 / 继任托管时，眼下待处理的也顺手交给托管
+        const s2 = setAutoSettings(cur, patch);
+        return (s2.pendingEvent || s2.pendingSuccession) && !s2.gameOver ? autoManage(s2, s2.autoSettings) : s2;
+      }),
+    setPersonAuto: (id, v) => act((cur) => setPersonAuto(cur, id, v)),
+    setRank: (id, rank) => act((cur) => setRank(cur, id, rank)),
+    takeApprentice: (m, d) => act((cur) => takeApprentice(cur, m, d)),
     speed,
     setSpeed,
     subscribeDay,

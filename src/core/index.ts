@@ -13,3 +13,4 @@ export * from './calamity';
 export * from './shop';
 export * from './death';
 export * from './savecode';
+export * from './sect';

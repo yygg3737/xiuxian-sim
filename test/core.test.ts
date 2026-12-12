@@ -79,7 +79,9 @@ describe('推进', () => {
     const v1: Record<string, unknown> = { ...s, version: 1 };
     delete v1.relations; delete v1.feuds; delete v1.pendingSuccession;
     const loaded = deserialize(JSON.stringify(v1));
-    expect(loaded.version).toBe(3);
+    expect(loaded.version).toBe(4);
+    expect(loaded.autoSettings.outer).toBe(true);
+    expect(loaded.people.find((p) => p.id === loaded.leaderId)!.rank).toBe('inner');
     expect(loaded.pendingEvent).toBeNull();
     expect(loaded.relations).toEqual({});
     expect(advanceMonths(loaded, 5).state.month).toBe(5); // 前 6 个月不出事件

@@ -1,6 +1,6 @@
 import { BUILDINGS, TECHNIQUES, upgradeCost } from '../core';
+import { byId } from './people';
 import type { Game } from './useGame';
-import { ShopPanel } from './ShopPanel';
 import { SavePanel } from './SavePanel';
 
 const TASK_HELP: [string, string][] = [
@@ -11,11 +11,23 @@ const TASK_HELP: [string, string][] = [
   ['外出历练', '涨修为和声望，可能捡到灵石，也可能受伤或陨落'],
 ];
 
-export function SectPanel({ game }: { game: Game }) {
+export function SectPanel({ game, onSelect }: { game: Game; onSelect(id: number): void }) {
   const { state } = game;
   return (
     <>
-      <ShopPanel game={game} />
+      <h2>历代掌门</h2>
+      <ol className="leaders">
+        {state.leaders.map((l, i) => {
+          const p = byId(state, l.personId);
+          return (
+            <li key={i}>
+              <button className="link" onClick={() => onSelect(l.personId)}>{l.name}</button>
+              {p?.parentIds && <span className="badge">宗门所出</span>}
+              ，第 {Math.floor(l.fromMonth / 12) + 1} 年至{l.toMonth != null ? `第 ${Math.floor(l.toMonth / 12) + 1} 年` : '今'}
+            </li>
+          );
+        })}
+      </ol>
       <h2>建筑</h2>
       <ul className="buildings">
         {BUILDINGS.map((b) => {

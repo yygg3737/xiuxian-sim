@@ -56,6 +56,19 @@ export function childrenOf(s: GameState, id: number): Person[] {
   return s.people.filter((p) => p.parentIds?.includes(id));
 }
 
+/** 此人是不是历任掌门本人或其后代 */
+export function isLeaderBlood(s: GameState, p: Person): boolean {
+  const leaders = new Set(s.leaders.map((l) => l.personId));
+  const seen = new Set<number>();
+  const walk = (q: Person | undefined): boolean => {
+    if (!q || seen.has(q.id)) return false;
+    seen.add(q.id);
+    if (leaders.has(q.id)) return true;
+    return (q.parentIds ?? []).some((id) => walk(s.people.find((x) => x.id === id)));
+  };
+  return walk(p);
+}
+
 export function apprenticesOf(s: GameState, id: number): Person[] {
   return s.people.filter((p) => p.alive && p.masterId === id);
 }
@@ -199,6 +212,7 @@ export function monthlyBirths(s: GameState, rng: Rng, log: Log): void {
       parentIds: [father.id, mother.id],
       bornMonth: s.month,
       generation: Math.max(father.generation, mother.generation) + 1,
+      rank: isLeaderBlood(s, father) || isLeaderBlood(s, mother) ? 'inner' : 'outer',
     });
     child.name = uniqueName(s, rng, gender, surname);
     s.people.push(child);
@@ -237,7 +251,7 @@ export function pickMaster(s: GameState, p: Person): Person | undefined {
 /** 有人离世：道侣悲痛，重情者可能殉情 */
 export function onDeath(s: GameState, dead: Person, rng: Rng, log: Log, kill: (p: Person, cause: string) => void): void {
   const spouse = dead.spouseId !== undefined ? s.people.find((p) => p.id === dead.spouseId) : undefined;
-  for (const p of living(s)) if (p.masterId === dead.id) p.masterId = undefined;
+  // 师父过世后徒弟的 masterId 保留，关系图上还要连这条线；算加成时只看在世的师父
   if (!spouse?.alive) return;
   // 死者保留道侣记录给族谱用；在世的一方恢复单身
   spouse.spouseId = undefined;
