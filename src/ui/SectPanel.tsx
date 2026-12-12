@@ -76,16 +76,6 @@ export function SectPanel({ game }: { game: Game }) {
         ))}
       </dl>
 
-      <h2>历代掌门</h2>
-      <ol className="leaders">
-        {state.leaders.map((l, i) => (
-          <li key={i}>
-            {l.name}，第 {Math.floor(l.fromMonth / 12) + 1} 年至
-            {l.toMonth != null ? `第 ${Math.floor(l.toMonth / 12) + 1} 年` : '今'}
-          </li>
-        ))}
-      </ol>
-
       <h2>存档</h2>
       <p className="hint">每次操作都会自动存在本机浏览器里。种子 {state.seed}。</p>
       <button

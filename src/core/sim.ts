@@ -1,7 +1,10 @@
 import { REALMS, realm, technique } from './data';
 import { Rng } from './rng';
 import { cloneState } from './state';
-import { createPerson, discipleCap, lifespanMonths, living, realmLabel } from './person';
+import { createPerson, discipleCap, lifespanMonths, living, realmLabel, uniqueName } from './person';
+import {
+  addAffinity, assignMasters, isChild, monthlyBirths, monthlyInteractions, monthlyMarriages, onDeath, pickMaster,
+} from './relations';
 import type { GameState, LogEntry, MonthReport, Person, Resources } from './types';
 
 const LOG_KEEP = 300;
@@ -10,7 +13,8 @@ const LOG_KEEP = 300;
 export function advanceMonth(prev: GameState): { state: GameState; report: MonthReport } {
   const s = cloneState(prev);
   const entries: LogEntry[] = [];
-  if (s.gameOver) return { state: s, report: { month: s.month, entries, delta: zeroRes() } };
+  // 断代或等玩家选掌门时，时间不走
+  if (s.gameOver || s.pendingSuccession) return { state: s, report: { month: s.month, entries, delta: zeroRes() } };
 
   const rng = new Rng(s.rngState);
   const before = { ...s.resources };
@@ -28,8 +32,15 @@ export function advanceMonth(prev: GameState): { state: GameState; report: Month
       p.injury -= 1;
       continue;
     }
+    if (isChild(p)) continue; // 孩子不派工
     doTask(s, p, rng, log);
   }
+
+  // 2b. 人际：相处、结为道侣、生子、孩子拜师
+  monthlyInteractions(s, rng, log);
+  monthlyMarriages(s, rng, log);
+  monthlyBirths(s, rng, log);
+  assignMasters(s, log);
 
   // 3. 维持开销：每人每月 0.5 灵石（不够时记一次短缺）
   const upkeep = living(s).length * 0.5;
@@ -51,7 +62,7 @@ export function advanceMonth(prev: GameState): { state: GameState; report: Month
     const ratio = p.ageMonths / life;
     // 过了寿元八成开始有概率老死，到寿元必死
     const dies = ratio >= 1 || (ratio > 0.8 && rng.chance(((ratio - 0.8) / 0.2) ** 3 / 24));
-    if (dies) kill(s, p, '寿元耗尽，坐化', log);
+    if (dies) kill(s, p, '寿元耗尽，坐化', log, rng);
   }
 
   // 6. 每年一次招收弟子
@@ -94,7 +105,10 @@ export function monthlyExp(s: GameState, p: Person): number {
   const apt = 0.4 + p.aptitude / 50 * 0.6; // 资质 50 → 1.0，100 → 1.6，5 → 0.46
   const tech = technique(p.techniqueId).speed;
   const room = 1 + 0.1 * s.buildings.practiceRoom;
-  return apt * tech * room;
+  // 有师父指点（师父境界更高）快一成
+  const master = p.masterId !== undefined ? s.people.find((m) => m.id === p.masterId) : undefined;
+  const mentor = master?.alive && master.realm > p.realm ? 1.1 : 1;
+  return apt * tech * room * mentor;
 }
 
 function doTask(s: GameState, p: Person, rng: Rng, log: Log): void {
@@ -136,7 +150,7 @@ function doTask(s: GameState, p: Person, rng: Rng, log: Log): void {
         p.injury = rng.int(2, 8);
         log({ kind: 'travel', text: `${p.name}历练中遭遇妖兽，负伤而归（${p.injury} 个月）。`, personId: p.id });
       } else if (roll < 0.1 + (p.realm === 0 ? 0.004 : 0.001)) {
-        kill(s, p, '外出历练时陨落', log);
+        kill(s, p, '外出历练时陨落', log, rng);
       }
       break;
     }
@@ -187,7 +201,7 @@ function attemptBreakthrough(s: GameState, p: Person, rng: Rng, log: Log): void 
   if (rng.chance(0.06)) {
     // 走火入魔：大部分人跌落一个小阶段并重伤，少数当场身死
     if (rng.chance(0.3)) {
-      kill(s, p, `冲击${realm(p.realm + 1).name}时走火入魔`, log);
+      kill(s, p, `冲击${realm(p.realm + 1).name}时走火入魔`, log, rng);
       return;
     }
     p.stage = 1;
@@ -202,13 +216,14 @@ function attemptBreakthrough(s: GameState, p: Person, rng: Rng, log: Log): void 
   log({ kind: 'fail', text: `${p.name}冲击${realm(p.realm + 1).name}失败，受伤 ${p.injury} 个月。`, personId: p.id });
 }
 
-function kill(s: GameState, p: Person, cause: string, log: Log): void {
+function kill(s: GameState, p: Person, cause: string, log: Log, rng: Rng): void {
   if (!p.alive) return;
   p.alive = false;
   p.deathMonth = s.month;
   p.deathCause = cause;
   s.stats.deaths += 1;
   log({ kind: 'death', text: `${p.name}（${realmLabel(p)}，${Math.floor(p.ageMonths / 12)} 岁）${cause}。`, personId: p.id });
+  onDeath(s, p, rng, log, (q, c) => kill(s, q, c, log, rng));
 }
 
 function recruit(s: GameState, rng: Rng, log: Log): void {
@@ -220,7 +235,13 @@ function recruit(s: GameState, rng: Rng, log: Log): void {
   for (let i = 0; i < n && living(s).length < cap; i++) {
     const np = createPerson(rng, s.nextId++, s.month);
     np.ageMonths = rng.int(10, 18) * 12;
+    np.name = uniqueName(s, rng, np.gender);
     np.generation = currentGeneration(s);
+    const master = pickMaster(s, np);
+    if (master) {
+      np.masterId = master.id;
+      addAffinity(s, np.id, master.id, 20);
+    }
     s.people.push(np);
     s.stats.recruits += 1;
     log({ kind: 'recruit', text: `${np.name}（资质 ${np.aptitude}）拜入山门。`, personId: np.id });
@@ -233,9 +254,14 @@ function currentGeneration(s: GameState): number {
 
 /** 默认继任规则：境界最高者，同境界看修为、再看资质。界面版会让玩家自己选。 */
 export function defaultSuccessor(s: GameState): Person | undefined {
-  return living(s).sort(
+  return successorCandidates(s)[0];
+}
+
+/** 可以继任的人：成年在世者，按境界、修为、资质排序 */
+export function successorCandidates(s: GameState): Person[] {
+  return living(s).filter((p) => !isChild(p)).sort(
     (a, b) => b.realm - a.realm || b.stage - a.stage || b.exp - a.exp || b.aptitude - a.aptitude,
-  )[0];
+  );
 }
 
 function ensureLeader(s: GameState, log: Log): void {
@@ -243,15 +269,24 @@ function ensureLeader(s: GameState, log: Log): void {
   if (cur?.alive) return;
   const term = s.leaders[s.leaders.length - 1];
   if (term && term.toMonth === undefined) term.toMonth = s.month;
+  s.leaderId = null;
 
-  const next = defaultSuccessor(s);
-  if (!next) {
-    s.leaderId = null;
+  if (successorCandidates(s).length === 0) {
+    // 只剩孩子也撑不起宗门
     s.gameOver = true;
-    log({ kind: 'gameover', text: `${s.sectName}最后一名弟子离世，宗门断代。` });
+    log({ kind: 'gameover', text: `${s.sectName}再无可以执掌宗门之人，宗门断代。` });
     return;
   }
-  s.leaderId = next.id;
-  s.leaders.push({ personId: next.id, name: next.name, fromMonth: s.month });
-  log({ kind: 'leader', text: `${next.name}（${realmLabel(next)}）继任第 ${s.leaders.length} 代掌门。`, personId: next.id });
+  s.pendingSuccession = true;
+  log({ kind: 'succession', text: `${cur ? cur.name : '掌门'}离世，宗门需要选出新的掌门。` });
+}
+
+/** 立新掌门（玩家选或自动选），解除等待状态 */
+export function installLeader(s: GameState, p: Person): void {
+  s.leaderId = p.id;
+  s.pendingSuccession = false;
+  s.leaders.push({ personId: p.id, name: p.name, fromMonth: s.month });
+  s.resources.reputation += 3;
+  const text = `${p.name}（${realmLabel(p)}）继任第 ${s.leaders.length} 代掌门。`;
+  s.log.push({ month: s.month, kind: 'leader', text, personId: p.id });
 }

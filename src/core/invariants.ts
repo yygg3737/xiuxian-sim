@@ -25,7 +25,16 @@ export function checkInvariants(s: GameState): string[] {
     if (p.alive && p.ageMonths > REALMS[p.realm]!.lifespanYears * 12) errs.push(`${p.name} 超过寿元仍活着`);
   }
   if (s.people.filter((p) => p.alive).length > 50) errs.push('弟子数超过上限');
-  if (!s.gameOver) {
+  for (const p of s.people) {
+    if (!p.alive || p.spouseId === undefined) continue;
+    const sp = s.people.find((q) => q.id === p.spouseId);
+    if (!sp) errs.push(`${p.name} 的道侣不存在`);
+    else if (sp.alive && sp.spouseId !== p.id) errs.push(`${p.name} 与 ${sp.name} 道侣关系不对称`);
+  }
+  for (const [k, v] of Object.entries(s.relations)) {
+    if (!Number.isFinite(v) || v < -100 || v > 100) errs.push(`好感 ${k} 越界：${v}`);
+  }
+  if (!s.gameOver && !s.pendingSuccession) {
     const leader = s.people.find((p) => p.id === s.leaderId);
     if (!leader?.alive) errs.push('没有在世的掌门');
   }

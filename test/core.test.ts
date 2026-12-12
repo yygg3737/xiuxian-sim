@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ActionError, advanceMonth, advanceMonths, assignTask, autoManage, checkInvariants, deserialize,
-  living, newGame, serialize, setTechnique, upgradeBuilding,
+  ActionError, advanceMonth, advanceMonths, affinity, arrangeMarriage, assignTask, autoManage, canMarry, checkInvariants,
+  chooseSuccessor, deserialize, findPerson, living, newGame, serialize, setTechnique, successorCandidates, upgradeBuilding,
 } from '../src/core';
 import type { GameState } from '../src/core';
 
@@ -43,15 +43,26 @@ describe('推进', () => {
     expect(serialize(advanceMonths(a, 120).state)).toBe(serialize(advanceMonths(b, 120).state));
   });
 
-  it('寿元到了一定会死，并触发掌门继任', () => {
+  it('掌门寿尽后进入选掌门状态，时间停住，选完继续', () => {
     let s = newGame({ seed: 5 });
     const leader = s.people.find((p) => p.id === s.leaderId)!;
     leader.ageMonths = 220 * 12 - 1; // 筑基寿元 220 年
     leader.realm = 1;
     s = advanceMonth(s).state;
     expect(s.people.find((p) => p.id === leader.id)!.alive).toBe(false);
-    expect(s.leaderId).not.toBe(leader.id);
+    expect(s.pendingSuccession).toBe(true);
+    expect(s.leaderId).toBeNull();
+    expect(checkInvariants(s)).toEqual([]);
+
+    const month = s.month;
+    expect(advanceMonth(s).state.month).toBe(month); // 不选就不走
+
+    const pick = successorCandidates(s).at(-1)!; // 故意选排最后的人
+    s = chooseSuccessor(s, pick.id);
+    expect(s.leaderId).toBe(pick.id);
+    expect(s.pendingSuccession).toBe(false);
     expect(s.leaders.length).toBe(2);
+    expect(advanceMonth(s).state.month).toBe(month + 1);
   });
 
   it('所有人死光则游戏结束', () => {
@@ -62,15 +73,88 @@ describe('推进', () => {
     expect(s.gameOver).toBe(true);
     expect(living(s)).toEqual([]);
   });
+
+  it('v1 存档能读进来', () => {
+    const s = newGame({ seed: 4 }) as unknown as Record<string, unknown>;
+    const v1: Record<string, unknown> = { ...s, version: 1 };
+    delete v1.relations; delete v1.feuds; delete v1.pendingSuccession;
+    const loaded = deserialize(JSON.stringify(v1));
+    expect(loaded.version).toBe(2);
+    expect(loaded.relations).toEqual({});
+    expect(advanceMonths(loaded, 12).state.month).toBe(12);
+  });
+});
+
+describe('关系与传代', () => {
+  function adults(seed: number) {
+    const s = newGame({ seed });
+    for (const p of s.people) p.ageMonths = Math.max(p.ageMonths, 20 * 12);
+    const m = s.people.find((p) => p.gender === 'M' && p.id !== s.leaderId)!;
+    const f = s.people.find((p) => p.gender === 'F' && p.id !== s.leaderId)!;
+    return { s, m, f };
+  }
+
+  it('指婚：结为道侣，好感 -20；已有道侣不能再指', () => {
+    const { s, m, f } = adults(8);
+    const before = affinity(s, m.id, f.id);
+    const s2 = arrangeMarriage(s, m.id, f.id);
+    expect(findPerson(s2, m.id).spouseId).toBe(f.id);
+    expect(findPerson(s2, f.id).spouseId).toBe(m.id);
+    expect(affinity(s2, m.id, f.id)).toBeCloseTo(before - 20);
+    expect(() => arrangeMarriage(s2, m.id, f.id)).toThrow(ActionError);
+  });
+
+  it('道侣生子：子女有父母、代数 +1，资质在父母附近', () => {
+    const { s, m, f } = adults(8);
+    m.aptitude = 90;
+    f.aptitude = 80;
+    let cur = arrangeMarriage(s, m.id, f.id);
+    let child;
+    for (let i = 0; i < 600 && !child; i++) {
+      cur = advanceMonth(cur).state;
+      if (cur.pendingSuccession) cur = chooseSuccessor(cur, successorCandidates(cur)[0]!.id);
+      child = cur.people.find((p) => p.parentIds?.[0] === m.id);
+    }
+    expect(child).toBeDefined();
+    expect(child!.parentIds).toEqual([m.id, f.id]);
+    expect(child!.generation).toBe(Math.max(m.generation, f.generation) + 1);
+    expect(child!.aptitude).toBeGreaterThan(40);
+    expect(() => assignTask(cur, child!.id, 'alchemy')).toThrow(ActionError); // 孩子不能派工
+  });
+
+  it('血亲不能结为道侣', () => {
+    const { s, m, f } = adults(8);
+    const kid = { ...f, id: 999, parentIds: [m.id, 0] as [number, number], spouseId: undefined };
+    expect(canMarry(m, kid)).toBe(false);
+  });
+
+  it('道侣离世后在世一方恢复单身', () => {
+    const { s, m, f } = adults(8);
+    let cur = arrangeMarriage(s, m.id, f.id);
+    findPerson(cur, m.id).ageMonths = 120 * 12 + 1;
+    findPerson(cur, m.id).realm = 0;
+    cur = advanceMonth(cur).state;
+    expect(findPerson(cur, m.id).alive).toBe(false);
+    const widow = findPerson(cur, f.id);
+    if (widow.alive) expect(widow.spouseId).toBeUndefined();
+    expect(checkInvariants(cur)).toEqual([]);
+  });
+
+  it('200 年里能自然结出道侣、生出第二代', () => {
+    const s = runAuto(42, 200 * 12);
+    expect(s.stats.marriages).toBeGreaterThan(3);
+    expect(s.stats.births).toBeGreaterThan(3);
+    expect(Math.max(...s.people.map((p) => p.generation))).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe('玩家操作', () => {
   it('派工生效且不改原状态', () => {
     const s = newGame({ seed: 2 });
-    const id = s.people[1]!.id;
-    const s2 = assignTask(s, id, 'alchemy');
-    expect(s2.people[1]!.task).toBe('alchemy');
-    expect(s.people[1]!.task).toBe('cultivate');
+    const p = s.people.find((x) => x.task === 'cultivate')!;
+    const s2 = assignTask(s, p.id, 'alchemy');
+    expect(findPerson(s2, p.id).task).toBe('alchemy');
+    expect(findPerson(s, p.id).task).toBe('cultivate');
   });
 
   it('未解锁功法、灵石不足会报错', () => {
@@ -104,5 +188,13 @@ describe('不托管时的经济', () => {
     const shortages = reports.flatMap((r) => r.entries).filter((e) => e.kind === 'shortage').length;
     expect(shortages).toBeLessThan(15);
     expect(checkInvariants(state)).toEqual([]);
+  });
+});
+
+describe('名字', () => {
+  it('200 年里在世的人不重名', () => {
+    const s = runAuto(42, 200 * 12);
+    const names = living(s).map((p) => p.name);
+    expect(new Set(names).size).toBe(names.length);
   });
 });

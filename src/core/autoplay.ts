@@ -1,5 +1,7 @@
-import { assignTask, setTechnique, unlockedTechniques, upgradeBuilding, upgradeCost } from './actions';
+import { assignTask, chooseSuccessor, setTechnique, unlockedTechniques, upgradeBuilding, upgradeCost } from './actions';
 import { living } from './person';
+import { isChild } from './relations';
+import { defaultSuccessor } from './sim';
 import type { BuildingId, GameState, Task } from './types';
 
 /**
@@ -8,7 +10,11 @@ import type { BuildingId, GameState, Task } from './types';
  */
 export function autoManage(prev: GameState): GameState {
   let s = prev;
-  const alive = living(s).filter((p) => p.injury === 0);
+  if (s.pendingSuccession) {
+    const next = defaultSuccessor(s);
+    if (next) s = chooseSuccessor(s, next.id);
+  }
+  const alive = living(s).filter((p) => p.injury === 0 && !isChild(p));
   const r = s.resources;
 
   // 派工：保证灵石和灵药不断，其余修炼，资质最低的人干杂活

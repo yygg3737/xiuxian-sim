@@ -1,6 +1,6 @@
 # 修仙传代模拟器
 
-网页单机修仙宗门传代模拟。当前进度：**M2 最简界面**（M1 模拟核心 + 可以点着玩的网页）。
+网页单机修仙宗门传代模拟。当前进度：**M3 关系与传代**（好感、道侣、生育遗传、师徒、玩家选掌门、族谱）。
 
 ## 运行
 
@@ -20,7 +20,8 @@ npm run typecheck
 | `src/data/*.json` | 境界、功法、建筑、名字表。加内容改这里，不用改代码 |
 | `src/core/state.ts` | 开局、存档序列化 |
 | `src/core/sim.ts` | `advanceMonth(state) → {state, report}`：每月结算（产出、派工、修炼、突破、寿元、招徒、继任） |
-| `src/core/actions.ts` | 玩家操作：派工、换功法、升级建筑 |
+| `src/core/relations.ts` | 好感、性格相合相冲、道侣、生子与资质遗传、师徒、仇怨、殉情 |
+| `src/core/actions.ts` | 玩家操作：派工、换功法、升级建筑、选掌门、指婚 |
 | `src/core/autoplay.ts` | 自动掌门，给命令行压测和以后的「托管」用 |
 | `src/core/invariants.ts` | 数值健康检查 |
 | `src/cli/run.ts` | 命令行推演 |

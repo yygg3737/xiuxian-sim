@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  advanceMonth, assignTask, autoManage, deserialize, newGame, serialize, setTechnique, upgradeBuilding,
+  advanceMonth, arrangeMarriage, assignTask, autoManage, chooseSuccessor, deserialize, newGame, serialize, setTechnique, upgradeBuilding,
 } from '../core';
 import type { BuildingId, GameState, LogEntry, MonthReport, Task } from '../core';
 
 const SAVE_KEY = 'xiuxian-sim/save';
 /** 快进时遇到这些事就停下来 */
-const STOP_KINDS: LogEntry['kind'][] = ['breakthrough', 'fail', 'death', 'leader', 'gameover', 'shortage'];
+const STOP_KINDS: LogEntry['kind'][] = [
+  'breakthrough', 'fail', 'death', 'leader', 'gameover', 'shortage', 'marriage', 'birth', 'feud', 'divorce', 'succession',
+];
 const FAST_FORWARD_LIMIT = 120;
 
 function load(): GameState {
@@ -31,6 +33,8 @@ export interface Game {
   assign(id: number, task: Task): void;
   technique(id: number, techId: string): void;
   upgrade(id: BuildingId): void;
+  succeed(id: number): void;
+  marry(a: number, b: number): void;
   restart(seed?: number): void;
 }
 
@@ -64,6 +68,7 @@ export function useGame(): Game {
     const merged: MonthReport = { month: s.month, entries: [], delta: { spiritStones: 0, herbs: 0, reputation: 0 } };
     for (let i = 0; i < months && !s.gameOver; i++) {
       if (autoRef.current) s = autoManage(s);
+      if (s.pendingSuccession) break; // 等玩家选掌门
       const { state: next, report } = advanceMonth(s);
       s = next;
       merged.month = report.month;
@@ -98,6 +103,8 @@ export function useGame(): Game {
     assign: (id, task) => act((s) => assignTask(s, id, task)),
     technique: (id, techId) => act((s) => setTechnique(s, id, techId)),
     upgrade: (id) => act((s) => upgradeBuilding(s, id)),
+    succeed: (id) => act((s) => chooseSuccessor(s, id)),
+    marry: (a, b) => act((s) => arrangeMarriage(s, a, b)),
     restart: (seed) => {
       commit(newGame({ seed }));
       setLastReport(null);

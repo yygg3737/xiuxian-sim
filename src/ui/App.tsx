@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { DisciplePanel } from './DisciplePanel';
 import { SectPanel } from './SectPanel';
 import { LogPanel } from './LogPanel';
+import { FamilyPanel } from './FamilyPanel';
+import { PersonDetail } from './PersonDetail';
+import { SuccessionDialog } from './SuccessionDialog';
 import { dateLabel, useGame } from './useGame';
 import { living, realmLabel } from '../core';
 
-type Tab = 'disciples' | 'sect' | 'log';
+type Tab = 'disciples' | 'sect' | 'family' | 'log';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'disciples', label: '弟子' },
   { id: 'sect', label: '宗门' },
+  { id: 'family', label: '族谱' },
   { id: 'log', label: '月报' },
 ];
 
@@ -16,9 +20,11 @@ export function App() {
   const game = useGame();
   const { state } = game;
   const [tab, setTab] = useState<Tab>('disciples');
+  const [detail, setDetail] = useState<number | null>(null);
   const leader = state.people.find((p) => p.id === state.leaderId);
   const r = state.resources;
   const d = game.lastReport?.delta;
+  const stopped = state.gameOver || state.pendingSuccession;
 
   return (
     <div className="app">
@@ -29,7 +35,7 @@ export function App() {
         </div>
         <div className="sub-row">
           <span>
-            掌门 {leader ? `${leader.name} · ${realmLabel(leader)}` : '—'}（第 {state.leaders.length} 代）
+            掌门 {leader ? `${leader.name} · ${realmLabel(leader)}` : state.pendingSuccession ? '待定' : '—'}（第 {state.leaders.length} 代）
           </span>
           <span>弟子 {living(state).length} 人</span>
         </div>
@@ -39,9 +45,9 @@ export function App() {
           <Res label="声望" value={r.reputation} delta={d?.reputation} />
         </div>
         <div className="controls">
-          <button onClick={() => game.advance(1)} disabled={state.gameOver}>过一个月</button>
-          <button onClick={() => game.advance(12)} disabled={state.gameOver}>过一年</button>
-          <button className="primary" onClick={game.fastForward} disabled={state.gameOver}>
+          <button onClick={() => game.advance(1)} disabled={stopped}>过一个月</button>
+          <button onClick={() => game.advance(12)} disabled={stopped}>过一年</button>
+          <button className="primary" onClick={game.fastForward} disabled={stopped}>
             快进到大事
           </button>
           <label className="auto">
@@ -68,15 +74,23 @@ export function App() {
 
       <main className="panels">
         <section className={`panel ${tab === 'disciples' ? 'show' : ''}`}>
-          <DisciplePanel game={game} />
+          <DisciplePanel game={game} onSelect={setDetail} />
         </section>
         <section className={`panel ${tab === 'sect' ? 'show' : ''}`}>
           <SectPanel game={game} />
+        </section>
+        <section className={`panel ${tab === 'family' ? 'show' : ''}`}>
+          <FamilyPanel game={game} onSelect={setDetail} />
         </section>
         <section className={`panel ${tab === 'log' ? 'show' : ''}`}>
           <LogPanel game={game} />
         </section>
       </main>
+
+      <SuccessionDialog game={game} />
+      {detail !== null && !state.pendingSuccession && (
+        <PersonDetail game={game} id={detail} onClose={() => setDetail(null)} onSelect={setDetail} />
+      )}
     </div>
   );
 }

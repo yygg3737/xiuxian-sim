@@ -33,6 +33,23 @@ export function createPerson(rng: Rng, id: number, month: number, opts: Partial<
   };
 }
 
+/** 取一个不重名的名字：先避开所有人（含已故），实在不行只避开在世者 */
+export function uniqueName(s: GameState, rng: Rng, gender: 'M' | 'F', surname?: string): string {
+  const given = gender === 'M' ? NAMES.givenM : NAMES.givenF;
+  const make = () => (surname ?? rng.pick(NAMES.surnames)) + rng.pick(given);
+  const all = new Set(s.people.map((p) => p.name));
+  const alive = new Set(s.people.filter((p) => p.alive).map((p) => p.name));
+  for (let i = 0; i < 40; i++) {
+    const n = make();
+    if (!all.has(n)) return n;
+  }
+  for (let i = 0; i < 40; i++) {
+    const n = make();
+    if (!alive.has(n)) return n;
+  }
+  return make();
+}
+
 export function ageYears(p: Person): number {
   return Math.floor(p.ageMonths / 12);
 }

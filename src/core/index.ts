@@ -7,3 +7,4 @@ export * from './sim';
 export * from './actions';
 export * from './invariants';
 export * from './autoplay';
+export * from './relations';

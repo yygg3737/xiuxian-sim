@@ -34,8 +34,16 @@ export interface Person {
   deathMonth?: number;
   deathCause?: string;
   joinedMonth: number;
-  /** 第几代弟子（M3 传代时使用） */
+  /** 第几代：开山一代为 1，子女为父母最大代数 + 1，招来的弟子算当时掌门的代数 */
   generation: number;
+  /** 道侣 */
+  spouseId?: number;
+  /** [父, 母]，宗门内出生的才有 */
+  parentIds?: [number, number];
+  /** 师父 */
+  masterId?: number;
+  /** 出生在宗门内的月份 */
+  bornMonth?: number;
 }
 
 export interface Resources {
@@ -46,7 +54,9 @@ export interface Resources {
 
 export interface LogEntry {
   month: number;
-  kind: 'breakthrough' | 'stage' | 'fail' | 'death' | 'recruit' | 'leader' | 'build' | 'travel' | 'shortage' | 'gameover';
+  kind:
+    | 'breakthrough' | 'stage' | 'fail' | 'death' | 'recruit' | 'leader' | 'build' | 'travel' | 'shortage' | 'gameover'
+    | 'marriage' | 'birth' | 'feud' | 'divorce' | 'succession';
   text: string;
   personId?: number;
 }
@@ -59,7 +69,7 @@ export interface LeaderTerm {
 }
 
 export interface GameState {
-  version: 1;
+  version: 2;
   seed: number;
   rngState: number;
   /** 从开局起经过的月数 */
@@ -74,7 +84,13 @@ export interface GameState {
   /** 最近的日志（截断保存） */
   log: LogEntry[];
   gameOver: boolean;
-  stats: { breakthroughs: number; deaths: number; recruits: number };
+  /** 掌门刚离世，等玩家选继任者；此时时间不推进 */
+  pendingSuccession: boolean;
+  /** 好感：键为 "小id-大id"，值 -100..100，没有的视为 0 */
+  relations: Record<string, number>;
+  /** 已经结下仇怨的两人（同样的键），避免重复记日志 */
+  feuds: string[];
+  stats: { breakthroughs: number; deaths: number; recruits: number; births: number; marriages: number };
 }
 
 export interface MonthReport {
