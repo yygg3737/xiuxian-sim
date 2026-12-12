@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadSave } from './storage';
 import type { GameState } from '../core';
 import { DisciplePanel } from './DisciplePanel';
@@ -60,9 +60,8 @@ function Main({ initial, loadError }: { initial: GameState; loadError: string | 
       <header className="topbar">
         <div className="title-row">
           <h1>{state.sectName}</h1>
-          <span className="date">{dateLabel(state.month)}</span>
+          <DateClock game={game} />
         </div>
-        <MonthBar month={state.month} speed={game.speed} running={game.running} />
         <div className="sub-row">
           <span>
             掌门 {leader ? `${leader.name} · ${realmLabel(leader)}` : state.pendingSuccession ? '待定' : '—'}（第 {state.leaders.length} 代）
@@ -156,18 +155,10 @@ function statusText(game: Game): string {
   return `时间流逝中 · ${game.speed} 倍速 · 每月约 ${(MS_PER_MONTH_AT_1X / game.speed / 1000).toFixed(1)} 秒`;
 }
 
-/** 本月进度条：每个月从头走一遍，暂停时停住 */
-function MonthBar({ month, speed, running }: { month: number; speed: number; running: boolean }) {
-  const ms = speed > 0 ? MS_PER_MONTH_AT_1X / speed : MS_PER_MONTH_AT_1X;
-  return (
-    <div className="month-bar" aria-hidden>
-      <div
-        key={`${month}-${speed}`}
-        className="month-bar-fill"
-        style={{ animationDuration: `${ms}ms`, animationPlayState: running ? 'running' : 'paused' }}
-      />
-    </div>
-  );
+/** 日期：第几年几月几日，日子单独订阅，免得整页每天重绘 */
+function DateClock({ game }: { game: Game }) {
+  const day = useSyncExternalStore(game.subscribeDay, game.getDay);
+  return <span className="date">{dateLabel(game.state.month)} {day} 日</span>;
 }
 
 const TOAST_CLASS: Record<string, string> = {

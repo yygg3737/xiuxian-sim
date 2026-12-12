@@ -61,8 +61,12 @@ select { border: 1px solid var(--line); background: #fff; border-radius: 6px; pa
 .tabs { display: none; }
 .panels {
   display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: 'd s l' 'd f l'; grid-template-rows: auto 1fr;
+  grid-template-areas: 'd s l' 'f f f'; grid-template-rows: auto auto;
   gap: 1rem; padding: 1rem; align-items: start;
+}
+/* 电脑和平板：上排各自滚动，族谱整宽放在下面 */
+@media (min-width: 701px) {
+  .panel:nth-child(1), .panel:nth-child(2), .panel:nth-child(4) { max-height: 72vh; overflow-y: auto; padding-right: 0.3rem; }
 }
 .panel { min-width: 0; }
 .panel:nth-child(1) { grid-area: d; }
@@ -111,7 +115,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 /* 平板：两栏，月报放到下面 */
 @media (max-width: 1024px) {
-  .panels { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: 'd s' 'd f' 'l l'; grid-template-rows: auto auto auto; }
+  .panels { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: 'd s' 'f f' 'l l'; grid-template-rows: auto auto auto; }
 }
 
 /* 手机：一栏，底部标签切换 */
@@ -155,9 +159,6 @@ small.down { color: var(--cinnabar); }
 .arrange { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
 .arrange h3 { margin: 0; font-size: 0.95rem; }
 .arrange .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
-.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
-.tree ul { padding-left: 1rem; border-left: 1px dashed var(--line); margin-left: 0.4rem; }
-.tree li { margin: 0.25rem 0; font-size: 0.9rem; }
 .couple { padding-left: 0.6rem; }
 .amp { font-size: 0.75rem; color: var(--ink-soft); }
 .person small { margin-left: 0.3rem; color: var(--ink-soft); font-size: 0.75rem; }
@@ -191,9 +192,6 @@ small.down { color: var(--cinnabar); }
 .save-actions button { flex: 1 1 auto; }
 
 /* 时间流速 */
-.month-bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 0.35rem 0 0.1rem; }
-.month-bar-fill { height: 100%; width: 100%; background: var(--jade); transform-origin: left; animation-name: month-fill; animation-timing-function: linear; animation-fill-mode: both; }
-@keyframes month-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .speeds { display: grid; grid-template-columns: repeat(5, 1fr); flex: 1 1 auto; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
 .speeds button { border: none; border-radius: 0; min-height: 40px; padding: 0.3rem 0; background: none; font-variant-numeric: tabular-nums; }
 .speeds button + button { border-left: 1px solid var(--line); }
@@ -210,3 +208,46 @@ small.down { color: var(--cinnabar); }
   .toasts { left: 0.75rem; right: 0.75rem; width: auto; bottom: calc(60px + env(safe-area-inset-bottom)); }
   .speeds button { min-height: 38px; font-size: 0.92rem; }
 }
+
+/* 头像 */
+.avatar { display: block; flex: none; }
+.avatar .avatar-ring { stroke: rgba(0, 0, 0, 0.12); stroke-width: 2; }
+.avatar.leader .avatar-ring { stroke: var(--gold); stroke-width: 6; }
+.avatar.former .avatar-ring { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 6 4; }
+.avatar.gone { filter: grayscale(1) contrast(0.7) brightness(1.1); }
+
+/* 族谱关系图 */
+.ftree-wrap { margin-bottom: 1rem; }
+.ftree-wrap.full { position: fixed; inset: 0; z-index: 30; background: var(--paper); padding: calc(0.6rem + env(safe-area-inset-top)) 0.75rem calc(0.6rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; margin: 0; }
+.ftree-bar { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.ftree-bar > button { min-width: 38px; min-height: 36px; padding: 0.2rem 0.55rem; }
+.ftree-bar .spacer { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.seg button { border: none; border-radius: 0; min-height: 36px; padding: 0.2rem 0.65rem; background: none; font-size: 0.85rem; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.active { background: var(--jade); color: #fff; }
+.ftree-legend { display: flex; flex-wrap: wrap; gap: 0.8rem; font-size: 0.75rem; color: var(--ink-soft); margin: 0.4rem 0; }
+.ftree-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ftree-legend i { display: inline-block; width: 18px; height: 0; }
+.lg-spouse { border-top: 4px double var(--cinnabar); }
+.lg-kin { border-top: 2px solid var(--ink-soft); }
+.lg-master { border-top: 2px dashed var(--jade); }
+.lg-leader { height: 12px !important; width: 12px !important; border-radius: 50%; border: 3px solid var(--gold); }
+.ftree-scroll { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.ftree-wrap.full .ftree-scroll { flex: 1; max-height: none; }
+.ftree { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.ftree-row { position: absolute; left: 0; right: 0; border-bottom: 1px dashed var(--line); }
+.ftree-row.odd { background: rgba(63, 127, 107, 0.04); }
+.ftree-row span { position: absolute; left: 6px; top: 10px; writing-mode: vertical-rl; font-size: 0.78rem; letter-spacing: 0.15em; color: var(--ink-soft); }
+.ftree-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.ln-kin { fill: none; stroke: #7a6f62; stroke-width: 1.6; }
+.ln-spouse { fill: none; stroke: var(--cinnabar); stroke-width: 1.6; }
+.ln-spouse.arc { stroke-width: 1.4; }
+.ln-spouse.far { stroke-dasharray: 5 4; stroke-width: 1.2; opacity: 0.45; }
+.ln-master { fill: none; stroke: var(--jade); stroke-width: 1.3; stroke-dasharray: 4 4; opacity: 0.7; }
+.fnode { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 0; min-height: 0; border: none; background: none; text-align: center; line-height: 1.2; }
+.fnode b { font-size: 0.82rem; white-space: nowrap; }
+.fnode small { font-size: 0.66rem; color: var(--ink-soft); white-space: nowrap; }
+.fnode.gone b { color: var(--ink-soft); font-weight: 500; }
+.fnode:hover .avatar-ring, .fnode:focus-visible .avatar-ring { stroke: var(--jade); stroke-width: 5; }
+.fnode-badge { position: absolute; top: 0; left: calc(50% + 14px); background: var(--gold); color: #fff; font-size: 0.62rem; border-radius: 999px; padding: 0 4px; line-height: 1.4; }

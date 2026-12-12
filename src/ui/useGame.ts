@@ -9,6 +9,7 @@ import { writeSave } from './storage';
 /** 可选速度；0 是暂停。1 倍速每 2 秒过一个月，一代人约 20 分钟 */
 export const SPEEDS = [0, 0.5, 1, 2, 3] as const;
 export type Speed = (typeof SPEEDS)[number];
+export const DAYS_PER_MONTH = 30;
 export const MS_PER_MONTH_AT_1X = 2000;
 const SPEED_KEY = 'xiuxian-sim/speed';
 
@@ -49,6 +50,9 @@ export interface Game {
   /** 当前速度；0 为暂停 */
   speed: Speed;
   setSpeed(v: Speed): void;
+  /** 当月第几日（1–30），给日期显示订阅用 */
+  subscribeDay(f: () => void): () => void;
+  getDay(): number;
   /** 时间此刻是否在走（速度 > 0 且没有被事件、弹窗、后台挂起） */
   running: boolean;
   /** 界面上有弹窗（如人物详情）时设为 true，时间暂停 */
@@ -154,11 +158,31 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
   // 时钟：速度 > 0、页面在前台、没有弹窗、没有待处理的事时才走
   const blocked = state.gameOver || state.pendingSuccession || !!state.pendingEvent || !!eventResult || hold;
   const running = speed > 0 && visible && !blocked;
+  // 时钟按"日"走，满 30 日推进一个月。日子只给日期显示用，不进存档，
+  // 也不触发整页重绘（DateClock 自己订阅）
+  const day = useRef(1);
+  const dayListeners = useRef(new Set<() => void>());
+  const setDay = (d: number) => {
+    day.current = d;
+    dayListeners.current.forEach((f) => f());
+  };
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => tickRef.current(), MS_PER_MONTH_AT_1X / speed);
+    const id = setInterval(() => {
+      if (day.current >= DAYS_PER_MONTH) {
+        setDay(1);
+        tickRef.current();
+      } else setDay(day.current + 1);
+    }, MS_PER_MONTH_AT_1X / speed / DAYS_PER_MONTH);
     return () => clearInterval(id);
   }, [running, speed]);
+  const subscribeDay = useRef((f: () => void) => {
+    dayListeners.current.add(f);
+    return () => {
+      dayListeners.current.delete(f);
+    };
+  }).current;
+  const getDay = useRef(() => day.current).current;
   useEffect(() => {
     const onVis = () => setVisible(document.visibilityState !== 'hidden');
     document.addEventListener('visibilitychange', onVis);
@@ -190,6 +214,7 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
 
   const reset = () => {
     recentDeltas.current = [];
+    setDay(1);
     setToasts([]);
     setEventResult(null);
     setLastReport(null);
@@ -222,6 +247,8 @@ export function useGame(initial: GameState, initialLoadError: string | null): Ga
     setAuto,
     speed,
     setSpeed,
+    subscribeDay,
+    getDay,
     running,
     setHold,
     yearDelta,

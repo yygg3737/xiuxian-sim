@@ -5,6 +5,7 @@ import {
 import type { Person } from '../core';
 import type { Game } from './useGame';
 import { ageLabel, byId, short } from './people';
+import { Avatar } from './Avatar';
 
 export function PersonDetail({ game, id, onClose, onSelect }: {
   game: Game;
@@ -38,6 +39,7 @@ export function PersonDetail({ game, id, onClose, onSelect }: {
     <div className="overlay" onClick={onClose}>
       <div className="dialog" role="dialog" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
+          <Avatar p={p} size={44} ring={p.id === state.leaderId ? 'leader' : undefined} />
           <h2 className="dialog-title">{p.name}</h2>
           {p.id === state.leaderId && <span className="badge leader">掌门</span>}
           <span className="realm">{p.alive ? realmLabel(p) : `已故 · ${realmLabel(p)}`}</span>
