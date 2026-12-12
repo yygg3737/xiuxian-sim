@@ -1,0 +1,6 @@
+[
+  { "id": "lianqi",   "name": "炼气", "lifespanYears": 120,  "expPerStage": 120,  "breakthroughBase": 1.0,  "upkeep": 1 },
+  { "id": "zhuji",    "name": "筑基", "lifespanYears": 220,  "expPerStage": 1500, "breakthroughBase": 0.55, "upkeep": 2 },
+  { "id": "jindan",   "name": "金丹", "lifespanYears": 500,  "expPerStage": 5000, "breakthroughBase": 0.3,  "upkeep": 4 },
+  { "id": "yuanying", "name": "元婴", "lifespanYears": 1000, "expPerStage": 15000, "breakthroughBase": 0.15, "upkeep": 8 }
+]

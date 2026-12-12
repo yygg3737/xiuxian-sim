@@ -1,0 +1,33 @@
+import { REALMS } from './data';
+import type { GameState } from './types';
+
+/** 数值健康检查：返回问题列表，空数组表示正常 */
+export function checkInvariants(s: GameState): string[] {
+  const errs: string[] = [];
+  const num = (label: string, v: number, max = 1e7) => {
+    if (!Number.isFinite(v)) errs.push(`${label} 不是有限数：${v}`);
+    else if (v < 0) errs.push(`${label} 为负：${v}`);
+    else if (v > max) errs.push(`${label} 数值爆炸：${v}`);
+  };
+  num('灵石', s.resources.spiritStones, 1e6);
+  num('灵药', s.resources.herbs, 1e4);
+  num('声望', s.resources.reputation, 1e4);
+
+  const ids = new Set<number>();
+  for (const p of s.people) {
+    if (ids.has(p.id)) errs.push(`重复 id ${p.id}`);
+    ids.add(p.id);
+    num(`${p.name}.exp`, p.exp, 1e6);
+    num(`${p.name}.injury`, p.injury, 1000);
+    if (p.realm < 0 || p.realm >= REALMS.length) errs.push(`${p.name} 境界越界 ${p.realm}`);
+    if (p.stage < 0 || p.stage > 2) errs.push(`${p.name} 小阶段越界 ${p.stage}`);
+    if (p.aptitude < 1 || p.aptitude > 100) errs.push(`${p.name} 资质越界 ${p.aptitude}`);
+    if (p.alive && p.ageMonths > REALMS[p.realm]!.lifespanYears * 12) errs.push(`${p.name} 超过寿元仍活着`);
+  }
+  if (s.people.filter((p) => p.alive).length > 50) errs.push('弟子数超过上限');
+  if (!s.gameOver) {
+    const leader = s.people.find((p) => p.id === s.leaderId);
+    if (!leader?.alive) errs.push('没有在世的掌门');
+  }
+  return errs;
+}

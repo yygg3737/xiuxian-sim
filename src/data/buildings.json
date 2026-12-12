@@ -1,0 +1,5 @@
+[
+  { "id": "practiceRoom", "name": "练功房", "maxLevel": 5, "baseCost": 120, "desc": "每级修炼速度 +10%" },
+  { "id": "herbGarden",   "name": "药园",   "maxLevel": 5, "baseCost": 100, "desc": "每级每月产灵药 +2" },
+  { "id": "library",      "name": "藏经阁", "maxLevel": 2, "baseCost": 200, "desc": "每级解锁一本功法" }
+]

@@ -1,0 +1,5 @@
+[
+  { "id": "jifeng",  "name": "疾风诀", "focus": "修得快", "speed": 1.3, "stability": -0.05, "power": 1.0, "libraryLevel": 0 },
+  { "id": "xuangui", "name": "玄龟诀", "focus": "突破稳", "speed": 0.9, "stability": 0.15,  "power": 1.0, "libraryLevel": 1 },
+  { "id": "lieyang", "name": "烈阳诀", "focus": "战力高", "speed": 1.0, "stability": 0.0,   "power": 1.5, "libraryLevel": 2 }
+]
